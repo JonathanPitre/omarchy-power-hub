@@ -9,6 +9,8 @@ use std::time::{Duration, SystemTime};
 
 /// A cursor older than this is from the last blank and would read as motion.
 const CURSOR_FRESH: Duration = Duration::from_secs(5);
+/// Saved monitor names outlive a slow blank or reconnect wait, so replugged heads are not misread as a wake.
+const HEADS_FRESH: Duration = Duration::from_secs(30);
 
 /// First readable `state` file under the ACPI lid directory; open when there is none.
 pub fn lid_text() -> String {
@@ -32,18 +34,30 @@ pub fn lid_is_open(text: &str) -> bool {
     !t.contains("closed") && t.contains("open")
 }
 
-/// The cursor stored by the previous poll, if recent; always stores the current one.
-fn cursor_prev(cursor: &str) -> Option<Value> {
+/// The previous poll's state at cursor freshness (5 s) and head freshness (30 s); always stores the current state.
+/// An empty monitor list during reconnect preserves the last non-empty head list so a slow probe does not lose it.
+fn prev_poll(cursor: &str, heads: &[String]) -> (Option<Value>, Option<Value>) {
     let path = paths::plugin_run_dir().join("idle-wake.json");
-    let fresh = fs::metadata(&path).and_then(|m| m.modified()).ok().filter(|mtime| {
-        SystemTime::now().duration_since(*mtime).map_or(true, |age| age < CURSOR_FRESH)
-    });
-    let prev = fresh
-        .and_then(|_| serde_json::from_str::<Value>(&fs::read_to_string(&path).ok()?).ok())
-        .and_then(|v| v.get("cursor").cloned());
+    let age = fs::metadata(&path)
+        .and_then(|m| m.modified())
+        .ok()
+        .map(|mtime| SystemTime::now().duration_since(mtime).unwrap_or_default());
+    let parsed = age.and_then(|_| serde_json::from_str::<Value>(&fs::read_to_string(&path).ok()?).ok());
+    let cursor_prev = parsed.as_ref().filter(|_| age.is_some_and(|a| a < CURSOR_FRESH)).cloned();
+    let heads_prev = parsed.as_ref().filter(|_| age.is_some_and(|a| a < HEADS_FRESH)).cloned();
+    let stored_heads = if heads.is_empty() {
+        heads_prev
+            .as_ref()
+            .and_then(|p| p["heads"].as_array())
+            .filter(|a| !a.is_empty())
+            .cloned()
+            .map_or_else(|| serde_json::json!(heads), Value::Array)
+    } else {
+        serde_json::json!(heads)
+    };
     let _ = fs::create_dir_all(paths::plugin_run_dir());
-    let _ = fs::write(&path, format!("{{\"cursor\": {}}}\n", Value::String(cursor.into())));
-    prev
+    let _ = fs::write(&path, format!("{}\n", serde_json::json!({"cursor": cursor, "heads": stored_heads})));
+    (cursor_prev, heads_prev)
 }
 
 fn device_names(devices: &Value, key: &str, keep: impl Fn(&str) -> bool) -> Vec<String> {
@@ -62,20 +76,29 @@ fn set_enabled(names: &[String], enabled: bool, eval: fn(&str)) {
     }
 }
 
-/// One `idle-wake-poll`: `closed`, `wake`, `blank` or `hold`, with input devices enabled or not to match.
-pub fn poll(blanked: bool) -> String {
+/// One `idle-wake-poll`: `closed`, `wake`, `relight`, `blank` or `hold`, with input devices enabled or not to match.
+/// When `input_active` is `Some(false)`, monitors lighting up with no head change or cursor motion report `relight`
+/// rather than `wake`, letting the service distinguish an auto-lock or lock-screen resume from a real user return.
+pub fn poll(blanked: bool, input_active: Option<bool>) -> String {
     let cursor = hypr::cursor();
     let monitors = hypr::monitors();
     let devices = hypr::devices();
     let lid_text = lid_text();
     let lid_open = lid_is_open(&lid_text);
-    let prev = cursor_prev(&cursor);
-    let moved = prev.is_some_and(|p| !p.is_null() && p != Value::String(cursor));
+    let heads: Vec<String> = monitors.iter().map(|m| py_str(&m["name"])).collect();
+    let (cursor_prev, heads_prev) = prev_poll(&cursor, &heads);
+    let moved = cursor_prev.as_ref().is_some_and(|p| !p["cursor"].is_null() && p["cursor"] != Value::String(cursor));
+    // A head coming or going relights the others and warps the cursor: blank again rather than wake.
+    let replugged = blanked
+        && !heads.is_empty()
+        && heads_prev.as_ref().is_some_and(|p| p["heads"].is_array() && p["heads"] != serde_json::json!(heads));
     let result = if !lid_open {
         "closed"
-    } else if moved || (blanked && awake(&monitors)) {
+    } else if !replugged && (moved || (blanked && awake(&monitors) && input_active != Some(false))) {
         "wake"
-    } else if blanked && partly_lit(&monitors) {
+    } else if blanked && awake(&monitors) && !replugged && input_active == Some(false) {
+        "relight"
+    } else if blanked && (partly_lit(&monitors) || (replugged && awake(&monitors))) {
         "blank"
     } else {
         "hold"

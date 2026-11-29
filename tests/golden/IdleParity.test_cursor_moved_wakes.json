@@ -17,7 +17,7 @@
   "files": {
    "run/omarchy-power-hub/idle-wake.json": [
     420,
-    "{\"cursor\": \"500, 300\"}"
+    "{\"cursor\":\"500, 300\",\"heads\":[\"eDP-1\"]}"
    ]
   }
  },
@@ -39,7 +39,7 @@
   "files": {
    "run/omarchy-power-hub/idle-wake.json": [
     420,
-    "{\"cursor\": \"10, 10\"}"
+    "{\"cursor\":\"10, 10\",\"heads\":[\"eDP-1\"]}"
    ]
   }
  }

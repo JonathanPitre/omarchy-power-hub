@@ -12,7 +12,7 @@
   "files": {
    "run/omarchy-power-hub/idle-wake.json": [
     420,
-    "{\"cursor\": \"5, 5\"}"
+    "{\"cursor\":\"5, 5\",\"heads\":[\"eDP-1\",\"DP-1\"]}"
    ]
   }
  },
@@ -29,7 +29,7 @@
   "files": {
    "run/omarchy-power-hub/idle-wake.json": [
     420,
-    "{\"cursor\": \"5, 5\"}"
+    "{\"cursor\":\"5, 5\",\"heads\":[\"eDP-1\",\"DP-1\"]}"
    ]
   }
  },
@@ -46,7 +46,7 @@
   "files": {
    "run/omarchy-power-hub/idle-wake.json": [
     420,
-    "{\"cursor\": \"5, 5\"}"
+    "{\"cursor\":\"5, 5\",\"heads\":[\"eDP-1\",\"DP-2\"]}"
    ]
   }
  },
@@ -63,7 +63,7 @@
   "files": {
    "run/omarchy-power-hub/idle-wake.json": [
     420,
-    "{\"cursor\": \"5, 5\"}"
+    "{\"cursor\":\"5, 5\",\"heads\":[]}"
    ]
   }
  }

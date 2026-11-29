@@ -19,7 +19,7 @@
   "files": {
    "run/omarchy-power-hub/idle-wake.json": [
     420,
-    "{\"cursor\": \"\"}"
+    "{\"cursor\":\"\",\"heads\":[]}"
    ]
   }
  },
@@ -43,7 +43,7 @@
   "files": {
    "run/omarchy-power-hub/idle-wake.json": [
     420,
-    "{\"cursor\": \"\"}"
+    "{\"cursor\":\"\",\"heads\":[]}"
    ]
   }
  },
@@ -67,7 +67,7 @@
   "files": {
    "run/omarchy-power-hub/idle-wake.json": [
     420,
-    "{\"cursor\": \"\"}"
+    "{\"cursor\":\"\",\"heads\":[]}"
    ]
   }
  }

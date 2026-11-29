@@ -108,6 +108,19 @@ mod display_parity {
         }
     }
 
+    /// A timer change re-arms Omarchy's idle monitor, which reports the user as active and relights the heads.
+    #[test]
+    fn test_blanking_leaves_the_idle_timers_alone() {
+        let shell = r#"{"idle": {"screensaver": 300, "lock": 900}}"#;
+        let s = Sandbox::new();
+        displays(vec![lit("eDP-1")]).keys(json!({"ac": {"profile": "balanced", "screensaver": 300, "displaysOff": 600, "lock": 900}})).setup(&s);
+        s.write(SHELL_FILE, shell);
+        for mode in ["off", "on"] {
+            assert_eq!(s.rust(&["displays", mode]).stdout, "ok\n", "{mode}");
+            assert_eq!(read(&s, SHELL_FILE), shell, "{mode}");
+        }
+    }
+
     #[test]
     fn test_screensaver_is_dismissed_before_anything_else() {
         let pkills = ["pkill -x ttfx", "pkill -f [o]rg.omarchy.screensaver"];

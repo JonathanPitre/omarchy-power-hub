@@ -3,7 +3,6 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
-   "busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery",
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver"
   ],

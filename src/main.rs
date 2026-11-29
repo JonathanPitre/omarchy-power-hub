@@ -56,7 +56,15 @@ fn main() {
         Some("ac") => out(u8::from(!power::on_battery())),
         Some("helper-needed") => out(if charge::helper_needed() { "needed" } else { "ok" }),
         Some("battery-history") => out(system::battery_history()),
-        Some("idle-wake-poll") => out(idle::poll(matches!(args.get(1).map(String::as_str), Some("blanked" | "off")))),
+        Some("idle-wake-poll") => {
+            let blanked = matches!(args.get(1).map(String::as_str), Some("blanked" | "off"));
+            let input = match args.get(2).map(String::as_str) {
+                Some("active") => Some(true),
+                Some("idle") => Some(false),
+                _ => None,
+            };
+            out(idle::poll(blanked, input));
+        }
         Some("lights") if args.get(1).is_some_and(|a| a == "auto") => keyboard::tick(),
         Some("lights") if matches!(args.get(1).map(String::as_str), Some("off" | "on")) => sleep::lights_sleep(args[1] == "off"),
         Some("lid-closed") => idle::lid_closed(),

@@ -3,7 +3,6 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
-   "busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery",
    "framework_tool --kblight",
    "sudo -n framework_tool --kblight",
    "sudo -n <base>/bin/ops-priv kblight",
@@ -35,7 +34,7 @@
    ],
    "home/.config/omarchy/shell.json": [
     420,
-    "{\"idle\": {\"screensaver\": 604800, \"lock\": 300}, \"other\": 1}"
+    "{\"idle\":{\"screensaver\":150,\"lock\":300},\"other\":1}"
    ],
    "run/omarchy-power-hub/display-off.json": [
     420,
@@ -47,7 +46,6 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
-   "busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery",
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver"
   ],
@@ -82,7 +80,6 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
-   "busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery",
    "framework_tool --kblight",
    "sudo -n framework_tool --kblight",
    "sudo -n <base>/bin/ops-priv kblight",
@@ -114,7 +111,7 @@
    ],
    "home/.config/omarchy/shell.json": [
     420,
-    "{\"idle\": {\"screensaver\": 604800, \"lock\": 300}, \"other\": 1}"
+    "{\"idle\":{\"screensaver\":150,\"lock\":300},\"other\":1}"
    ],
    "run/omarchy-power-hub/display-off.json": [
     420,
@@ -126,7 +123,6 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
-   "busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery",
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver"
   ],
@@ -161,7 +157,6 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
-   "busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery",
    "framework_tool --kblight",
    "sudo -n framework_tool --kblight",
    "sudo -n <base>/bin/ops-priv kblight",
@@ -193,7 +188,7 @@
    ],
    "home/.config/omarchy/shell.json": [
     420,
-    "{\"idle\": {\"screensaver\": 604800, \"lock\": 300}, \"other\": 1}"
+    "{\"idle\":{\"screensaver\":150,\"lock\":300},\"other\":1}"
    ],
    "run/omarchy-power-hub/display-off.json": [
     420,
@@ -205,7 +200,6 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
-   "busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery",
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver"
   ],

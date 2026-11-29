@@ -1,8 +1,7 @@
 use crate::config::truthy;
 use crate::monitor::py_str;
 use crate::names::safe_name_v;
-use crate::state::py_int;
-use crate::{config, exec, hypr, kblight, keyboard, paths, power, settings};
+use crate::{config, exec, hypr, kblight, keyboard, paths};
 use serde_json::Value;
 use std::fs::{self, OpenOptions};
 
@@ -62,27 +61,15 @@ pub fn set_displays(off: bool) {
     }
 }
 
-/// Put the idle timers where blanking (or waking) needs them. A config that cannot be read must not stop the blank,
-/// and a lock or screensaver that is not a number leaves the timers alone rather than turning auto-lock off.
-fn idle_for_blank(blank: bool) {
-    let cfg = config::load();
-    let src = &cfg[power::active_side(&cfg)];
-    if let (Some(_), Some(lock)) = (py_int(&src["screensaver"]), py_int(&src["lock"])) {
-        let _ = settings::shell_idle(if blank { 0 } else { settings::effective_saver(src) }, lock);
-    }
-}
-
 /// Keyboard and power-LED lights follow the displays; Auto sets the keys by the room on wake.
 pub fn sync_lights(off: bool) {
     kblight::sync(off, keyboard::is_auto(&config::saved_prefs()));
 }
 
-/// `displays on|off`: the idle timers and the heads under the state lock, then the lights. None when the lock is unavailable.
+/// `displays on|off`: the heads under the state lock, then the lights. None when the lock is unavailable. The idle timers
+/// stay put: a timer change re-arms Omarchy's idle monitor, which reads as the user returning and relights the heads.
 pub fn displays(off: bool) -> Option<String> {
-    with_state_lock(|| {
-        idle_for_blank(off);
-        set_displays(off);
-    })?;
+    with_state_lock(|| set_displays(off))?;
     sync_lights(off);
     Some("ok".into())
 }
