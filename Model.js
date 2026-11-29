@@ -204,6 +204,16 @@ function effectiveSaver(saver, displaysOff) {
   return d > 0 && d <= s ? 0 : s;
 }
 
+// Decides whether a candidate wake from idle-wake-poll ("wake" or "relight")
+// wakes the displays or blanks them again, given the lock state at blanking
+// and now. Auto-locking while blanked and non-input relights (e.g. lock-screen
+// resume) stay dark; real input or unlocking (fingerprint) wakes.
+function wakeAction(kind, lockedAtBlank, lockedNow) {
+  if (!lockedAtBlank && lockedNow) return "blank";
+  if (kind === "relight" && (!lockedAtBlank || lockedNow)) return "blank";
+  return "wake";
+}
+
 function saverOptions(stops, saver, displaysOff) {
   var d = Number(displaysOff) || 0;
   return idleOptions(stops.filter(function(s) { return d === 0 || s < d; }),

@@ -1021,7 +1021,7 @@ fn poll(s: &Sandbox, name: &str, args: &[&str], prev: Option<&str>, age: u64) ->
     }
     let r = replay(s, name, &[&["idle-wake-poll"], args].concat(), D);
     let file = fs::read_to_string(s.target(IDLE_FILE)).unwrap();
-    assert_eq!(file, format!("{{\"cursor\": {}}}\n", parsed(&file)["cursor"]), "goldens hold the parsed file, not its bytes");
+    assert_eq!(file, format!("{}\n", parsed(&file)), "goldens hold the parsed file, not its bytes");
     (r, file)
 }
 
@@ -1044,7 +1044,7 @@ fn device_evals(names: &[&str], enabled: &str) -> Vec<String> {
 mod idle_parity {
     use super::*;
 
-    const CURSOR: &str = "{\"cursor\": \"500, 300\"}\n";
+    const CURSOR: &str = "{\"cursor\":\"500, 300\",\"heads\":[\"eDP-1\"]}\n";
 
     #[test]
     fn test_cursor_moved_wakes() {
@@ -1114,6 +1114,67 @@ mod idle_parity {
         assert_eq!(poll_says(&s, T, &["blanked"], "5, 5"), "blank");
         s.monitors(&[]);
         assert_eq!(poll_says(&s, T, &["blanked"], "5, 5"), "hold");
+    }
+
+    /// A blanked portable monitor drops off the bus: Hyprland relights the laptop panel and warps the cursor to it.
+    #[test]
+    fn test_a_head_dropping_while_blanked_blanks_again() {
+        let s = Sandbox::new();
+        let dark = |n: &str| json!({"name": n, "dpmsStatus": false});
+        let says = |cursor: &str, monitors: &[Value]| {
+            s.reply("cursorpos", &format!("{cursor}\n"));
+            s.monitors(monitors);
+            text(&s.rust(&["idle-wake-poll", "blanked"])).to_string()
+        };
+        assert_eq!(says("800, 500", &[dark("eDP-2"), dark("DP-1"), dark("DP-12")]), "hold");
+        assert_eq!(says("1280, 800", &[json!({"name": "eDP-2", "dpmsStatus": true})]), "blank");
+        assert_eq!(says("1280, 800", &[dark("eDP-2")]), "hold");
+        assert_eq!(says("1280, 800", &[json!({"name": "eDP-2", "dpmsStatus": true}), json!({"name": "DP-1", "dpmsStatus": true})]), "blank");
+        assert_eq!(says("1280, 800", &[json!({"name": "eDP-2", "dpmsStatus": true}), json!({"name": "DP-1", "dpmsStatus": true})]), "wake");
+    }
+
+    /// Locking or a lock-screen resume relights every monitor with no input; `idle` reports `relight` instead of waking,
+    /// while real input (`active` or cursor motion) wakes and a head change still blanks even when `active`.
+    #[test]
+    fn test_idle_relight_without_input_answers_relight_not_wake() {
+        let s = Sandbox::new();
+        let mon = |n: &str, on: bool| json!({"name": n, "dpmsStatus": on});
+        let says = |args: &[&str], cursor: &str, monitors: &[Value]| {
+            s.reply("cursorpos", &format!("{cursor}\n"));
+            s.monitors(monitors);
+            text(&s.rust(&[&["idle-wake-poll", "blanked"], args].concat())).to_string()
+        };
+        let dark = [mon("eDP-2", false), mon("DP-1", false), mon("DP-12", false)];
+        let lit = [mon("eDP-2", true), mon("DP-1", true), mon("DP-12", true)];
+        assert_eq!(says(&["idle"], "1280, 800", &dark), "hold");
+        assert_eq!(says(&["idle"], "1280, 800", &lit), "relight");
+        assert_eq!(says(&["active"], "1280, 800", &lit), "wake");
+        assert_eq!(says(&["idle"], "1280, 800", &dark), "hold");
+        assert_eq!(says(&["idle"], "1320, 810", &lit), "wake");
+        // A hotplug that also tripped the idle monitor still blanks rather than wakes.
+        assert_eq!(says(&["idle"], "1320, 810", &dark), "hold");
+        assert_eq!(says(&["active"], "1280, 800", &[mon("eDP-2", true)]), "blank");
+    }
+
+    /// An empty monitor probe during reconnect or a slow blank past `CURSOR_FRESH` must not drop the saved heads.
+    #[test]
+    fn test_heads_survive_connecting_gap_and_slow_blank() {
+        let s = Sandbox::new();
+        let mon = |n: &str, on: bool| json!({"name": n, "dpmsStatus": on});
+        let says = |cursor: &str, monitors: &[Value]| {
+            s.reply("cursorpos", &format!("{cursor}\n"));
+            s.monitors(monitors);
+            text(&s.rust(&["idle-wake-poll", "blanked"])).to_string()
+        };
+        assert_eq!(says("800, 500", &[mon("eDP-2", false), mon("DP-1", false), mon("DP-12", false)]), "hold");
+        // Displays are still connecting: empty probe holds and preserves previous heads.
+        assert_eq!(says("800, 500", &[]), "hold");
+        assert_eq!(says("1280, 800", &[mon("eDP-2", true)]), "blank");
+        assert_eq!(says("1280, 800", &[mon("eDP-2", false)]), "hold");
+        // A slow blank (>5 s, <30 s) keeps heads fresh so the returning FlipGo still counts as replugged.
+        let file = fs::File::options().write(true).open(s.target(IDLE_FILE)).unwrap();
+        file.set_modified(SystemTime::now() - Duration::from_secs(10)).unwrap();
+        assert_eq!(says("1280, 800", &[mon("eDP-2", true), mon("DP-1", true), mon("DP-12", true)]), "blank");
     }
 
     #[test]

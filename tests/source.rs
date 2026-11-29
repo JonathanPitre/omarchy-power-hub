@@ -88,6 +88,16 @@ mod backend_switch {
     }
 
     #[test]
+    fn non_input_relights_stay_blanked() {
+        let service = file("Service.qml");
+        has_all(&service, "Service.qml", &[
+            r#"out === "wake" || out === "relight""#,
+            "Model.wakeAction(root.wakeKind, root.lockedAtBlank, locked)",
+            r#"root.userActive ? "active" : "idle""#,
+        ]);
+    }
+
+    #[test]
     fn poll_uses_the_binary() {
         has_all(&file("PowerService.qml"), "PowerService.qml", &[r#"[root.binDir + "/power-hub", "data"]"#]);
         assert!(!Path::new(env!("CARGO_MANIFEST_DIR")).join("bin/battery-plus-data").exists());

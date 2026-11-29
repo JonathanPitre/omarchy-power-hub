@@ -13,7 +13,7 @@ object's address, Quickshell treats the reference as unchanged and does not
 subscribe to the replacement object's idle state. The compositor still
 sends events, but the shell's `isIdle` value stops updating.
 
-The power plugin contains a direct trigger for this defect:
+The power plugin contained a direct trigger for this defect, removed after 0.0.65:
 
 1. `bin/power-hub` calls `idle_for_blank()` when displays turn off or wake up.
 2. `idle_for_blank()` calls `shell_idle()` to update `shell.json`.

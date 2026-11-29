@@ -283,3 +283,27 @@ fn resume_last_run_text() {
     ]));"#);
     expect(&body, json!(["", "Last run 2h ago", "Last run failed · ~/.local/state/omarchy-power-hub/resume.log", ""]));
 }
+
+#[test]
+fn wake_action_blanks_non_input_relights_and_wakes_real_user_returns() {
+    let body = r#"console.log(JSON.stringify({
+        autolockRelight: wakeAction("relight", false, true),
+        autolockPulsed: wakeAction("wake", false, true),
+        lockedResume: wakeAction("relight", true, true),
+        unlockedSpurious: wakeAction("relight", false, false),
+        lockedInput: wakeAction("wake", true, true),
+        unlockedInput: wakeAction("wake", false, false),
+        fingerprintUnlock: wakeAction("relight", true, false),
+        unlockWithInput: wakeAction("wake", true, false)
+    }));"#;
+    expect(body, json!({
+        "autolockRelight": "blank",
+        "autolockPulsed": "blank",
+        "lockedResume": "blank",
+        "unlockedSpurious": "blank",
+        "lockedInput": "wake",
+        "unlockedInput": "wake",
+        "fingerprintUnlock": "wake",
+        "unlockWithInput": "wake"
+    }));
+}

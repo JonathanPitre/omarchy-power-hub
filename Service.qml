@@ -23,6 +23,10 @@ Item {
   })
   property bool lidClosed: false
   property bool saverArmed: false
+  property bool userActive: false
+  property bool lockedAtBlank: false
+  property string wakeKind: ""
+  property double suppressInputUntil: 0
 
 
   property bool refreshAgain: false
@@ -80,9 +84,15 @@ Item {
   }
 
   function dpms(mode) {
-    if (mode === "off") root.offAt = Date.now()
-    else if (mode === "on" && root.displaysOff) root.resumed("displays", (Date.now() - root.offAt) / 1000)
+    var wasOff = root.displaysOff
+    if (mode === "off" && !wasOff) root.offAt = Date.now()
+    else if (mode === "on" && wasOff) root.resumed("displays", (Date.now() - root.offAt) / 1000)
     if (mode === "on") root.dismissScreensaver()
+    root.userActive = false
+    if (mode === "off" && !wasOff) {
+      root.lockedAtBlank = false
+      if (!blankLockProbe.running) blankLockProbe.running = true
+    }
     dpmsProc.command = [root.hub, "displays", mode]
     dpmsProc.running = true
     root.displaysOff = mode === "off"
@@ -115,7 +125,15 @@ Item {
       var data = String(event && event.data || "")
       if (name === "openwindow" && data.split(",")[2] === "org.omarchy.screensaver")
         root.saverWindow(data.split(",")[0], true)
-      else if (name === "closewindow" && root.saverWindows[data]) root.saverWindow(data, false)
+      else if (name === "closewindow" && root.saverWindows[data]) {
+        // Closing the saver while blanked comes from auto-lock, not user input.
+        if (root.displaysOff) root.suppressInputUntil = Math.max(root.suppressInputUntil, Date.now() + 3000)
+        root.saverWindow(data, false)
+      } else if (root.displaysOff && (name === "monitorremoved" || name === "monitoradded")) {
+        // A hotplug pulses Wayland activity; ignore saverPointer while heads settle.
+        root.suppressInputUntil = Math.max(root.suppressInputUntil, Date.now() + 3000)
+        root.userActive = false
+      }
     }
   }
 
@@ -135,25 +153,64 @@ Item {
     interval: 1000
     running: root.displaysOff
     repeat: true
-    onTriggered: if (!wakePoll.running && !dpmsProc.running) wakePoll.running = true
+    onTriggered: if (!wakePoll.running && !dpmsProc.running && !wakeLockCheck.running) {
+      wakePoll.command = [root.hub, "idle-wake-poll", "blanked", root.userActive ? "active" : "idle"]
+      wakePoll.running = true
+    }
   }
 
   Process {
     id: wakePoll
-    command: [root.hub, "idle-wake-poll", "blanked"]
+    command: [root.hub, "idle-wake-poll", "blanked", "idle"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {
         var out = text.trim()
+        var wasLidClosed = root.lidClosed
         if (out === "closed") root.lidClosed = true
         else root.lidClosed = false
-        if (out === "wake") {
-          root.displaysIdle = false
-          if (root.displaysOff) root.dpms("on")
-          else root.dismissScreensaver()
+        if (out === "wake" || out === "relight") {
+          if (wasLidClosed && !root.lidClosed) {
+            root.displaysIdle = false
+            if (root.displaysOff) root.dpms("on")
+            else root.dismissScreensaver()
+            return
+          }
+          root.wakeKind = out
+          if (!wakeLockCheck.running) wakeLockCheck.running = true
           return
         }
         if (out === "blank" && root.displaysOff && root.displaysIdle && !dpmsProc.running) root.dpms("off")
+      }
+    }
+  }
+
+  Process {
+    id: blankLockProbe
+    command: ["omarchy-shell", "lock", "isLocked"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.lockedAtBlank = text.trim() === "true"
+    }
+  }
+
+  Process {
+    id: wakeLockCheck
+    command: ["omarchy-shell", "lock", "isLocked"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        if (!root.displaysOff) return
+        var locked = text.trim() === "true"
+        var action = Model.wakeAction(root.wakeKind, root.lockedAtBlank, locked)
+        root.lockedAtBlank = locked
+        if (action === "blank") {
+          root.userActive = false
+          if (root.displaysIdle && !dpmsProc.running) root.dpms("off")
+          return
+        }
+        root.displaysIdle = false
+        root.dpms("on")
       }
     }
   }
@@ -223,19 +280,21 @@ Item {
   // Ignoring inhibitors makes this track real input only, so the launcher's
   // focus hops across monitors don't count as the user waking the screensaver.
   // The cursor is hidden on the screensaver and cursorpos can't be used.
+  // While the displays are off, latch real input for the wake poll instead of waking directly:
+  // hotplugs and auto-lock also pulse activity here, and the poll filters them out.
   IdleMonitor {
     id: saverPointer
     timeout: 1
     respectInhibitors: false
     onIsIdleChanged: {
       if (isIdle) return
+      if (root.displaysOff) {
+        if (Date.now() >= root.suppressInputUntil) root.userActive = true
+        return
+      }
       if (root.saverArmed) {
         root.saverArmed = false
         root.dismissScreensaver()
-      }
-      if (root.displaysOff && !root.lidClosed && !dpmsProc.running) {
-        root.displaysIdle = false
-        root.dpms("on")
       }
     }
   }
@@ -261,7 +320,7 @@ Item {
     delegate: IdleMonitor {
       timeout: modelData
       respectInhibitors: true
-      // A head going away reads as activity here, so only saverPointer wakes the displays.
+      // A head going away reads as activity here, so only the wake poll wakes the displays.
       onIsIdleChanged: if (isIdle && !root.displaysOff) {
         root.displaysIdle = true
         root.dpms("off")
