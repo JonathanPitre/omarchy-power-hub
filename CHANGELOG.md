@@ -10,7 +10,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Changed
 
 - Battery history now shows the last 24 hours as one column per hour, with a strip for time plugged in, a tooltip for each hour, and totals for screen-on time and battery used. It reads the tallies Omarchy 4.6 already keeps, so the panel no longer queries UPower for history. Click the header to collapse it, and the panel remembers that. Battery used leaves out hours spent fully plugged in, where Omarchy counts the level wobbling at the charge limit as use.
-- The charge bar marks the charge limit while it is on. When the limit holds the battery, the header reads "Holding at" and the limit, the power draw row hides, and the charging pulse stops.
+- The charge bar marks the charge limit while it is on. When the limit holds the battery, the header reads "Holding at 80%" (the limit), the power draw row hides, and the charging pulse stops.
 
 ### Fixed
 

@@ -80,10 +80,10 @@ function modeLabel(b) {
   return m.time ? m.state + " · " + m.time : m.state;
 }
 
-// The charge limit is holding the level below full: pending-charge, "full", or "charging" at no
+// The charge limit is holding the level near it, below full: pending-charge, "full", or "charging" at no
 // power once the plug-in reading has settled.
 function holding(b) {
-  if (!b || !b.present || !b.acOnline || !b.limit || b.percent >= 99) return false;
+  if (!b || !b.present || !b.acOnline || !b.limit || b.percent >= 99 || b.percent < b.limit - 5) return false;
   return b.status === "Not charging" || b.status === "Full" || (b.status === "Charging" && !b.estimating && b.watts <= 0.2);
 }
 

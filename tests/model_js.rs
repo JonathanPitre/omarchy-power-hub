@@ -170,6 +170,7 @@ fn holding_follows_the_charge_limit() {
         full: modeLabel(at({ status: "Not charging", percent: 100, limit: 80 })),
         zeroRate: holding(at({ status: "Charging", watts: 0.1, limit: 80 })),
         zeroRateNoLimit: holding(at({ status: "Charging", watts: 0.1 })),
+        weakCharger: holding(at({ status: "Charging", watts: 0.1, percent: 50, limit: 80 })),
         settling: holding(at({ status: "Charging", watts: 0, estimating: true, limit: 80 })),
         charging: holding(at({ status: "Charging", watts: 25, limit: 80 })),
         unplugged: holding(at({ status: "Not charging", acOnline: 0, limit: 80 })),
@@ -178,7 +179,7 @@ fn holding_follows_the_charge_limit() {
                 chargeLimitPct({ kind: "upower", health: true, policy: "75-80" }, false), chargeLimitPct({ kind: "upower", health: true, policy: "firmware" }, false),
                 chargeLimitPct({ kind: "framework", tool: true, limit: 100 }, false)]
     }));"#, json!({"pending": "HOLDING AT 80%", "noLimit": "PLUGGED IN · NOT CHARGING", "fullShort": true, "full": "FULLY CHARGED", "zeroRate": true,
-                  "zeroRateNoLimit": false, "settling": false,
+                  "zeroRateNoLimit": false, "weakCharger": false, "settling": false,
                   "charging": false, "unplugged": false, "draw": "", "limit": [80, 0, 80, 0, 0]}));
 }
 
