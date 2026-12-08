@@ -128,7 +128,6 @@ Panel {
   }
 
 
-  readonly property string hubBin: String(Qt.resolvedUrl("bin/power-hub")).replace(/^file:\/\//, "")
 
   // Omarchy's battery service saves its hourly tallies here on each hour, plug or screen change.
   property var usage: Model.usageChart({}, 0)
