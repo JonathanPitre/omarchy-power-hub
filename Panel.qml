@@ -127,8 +127,6 @@ Panel {
     }
   }
 
-
-
   // Omarchy's battery service saves its hourly tallies here on each hour, plug or screen change.
   property var usage: Model.usageChart({}, 0)
   function loadUsage() { usage = Model.usageChart(Model.parseUsage(usageFile.text()), Math.floor(Date.now() / 1000)) }
@@ -146,8 +144,8 @@ Panel {
     target: service
     function onUpdated() {
       if (root.opened) planSection.loadStatus()
-  }
     }
+  }
 
   PowerService {
     id: service
