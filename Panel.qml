@@ -119,7 +119,7 @@ Panel {
     service.live = opened
     if (opened && root.tweaks.keyboard === "auto") service.act("keyboard-tick")
     if (opened) {
-      root.loadUsage()
+      usageFile.reload()
       service.refresh()
       planSection.reload()
       flick.contentY = 0
@@ -130,7 +130,7 @@ Panel {
 
   readonly property string hubBin: String(Qt.resolvedUrl("bin/power-hub")).replace(/^file:\/\//, "")
 
-  // Omarchy's battery service keeps the hourly tallies; the chart reads its file.
+  // Omarchy's battery service saves its hourly tallies here on each hour, plug or screen change.
   property var usage: Model.usageChart({}, 0)
   function loadUsage() { usage = Model.usageChart(Model.parseUsage(usageFile.text()), Math.floor(Date.now() / 1000)) }
   FileView {
@@ -140,7 +140,7 @@ Panel {
     printErrors: false
     onFileChanged: reload()
     onLoaded: root.loadUsage()
-    onLoadFailed: root.loadUsage()
+    onLoadFailed: root.usage = Model.usageChart({}, 0)
   }
 
   Connections {
@@ -427,6 +427,7 @@ Panel {
           }
 
           Column {
+            visible: root.usage.measured > 0 || service.rapl.available
             width: parent.width
             spacing: Style.space(6)
 
@@ -439,25 +440,24 @@ Panel {
                 foreground: root.fg
                 fontFamily: root.fontFamily
               }
-              Text {
-                anchors.right: usageChev.left
-                anchors.rightMargin: Style.space(6)
-                anchors.verticalCenter: usageTitle.verticalCenter
-                text: service.rapl.available ? Model.raplLabel(service.rapl) : ""
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-                font.bold: true
-              }
-              Text {
-                id: usageChev
-                visible: root.usage.measured > 0
+              Row {
                 anchors.right: parent.right
                 anchors.verticalCenter: usageTitle.verticalCenter
-                text: root.historyOpen ? "▾" : "▸"
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                spacing: Style.space(6)
+                Text {
+                  text: service.rapl.available ? Model.raplLabel(service.rapl) : ""
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                  font.bold: true
+                }
+                Text {
+                  visible: root.usage.measured > 0
+                  text: root.historyOpen ? "▾" : "▸"
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                }
               }
               MouseArea {
                 enabled: root.usage.measured > 0

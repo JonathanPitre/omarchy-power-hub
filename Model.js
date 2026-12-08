@@ -63,13 +63,14 @@ function modeParts(b) {
   // estimate would be hours too long.
   if (b.estimating && (b.status === "Discharging" || b.status === "Charging"))
     return { state: b.status === "Charging" ? "CHARGING" : "DISCHARGING", time: "CALCULATING…" };
-  if (holding(b)) return { state: "HOLDING AT " + (b.limit || b.percent) + "%", time: "" };
+  if (holding(b)) return { state: "HOLDING AT " + b.limit + "%", time: "" };
   var t = b.minutes > 0 ? fmtDuration(b.minutes) : "";
   // Discharging wins over ACAD: a bus-powered USB-C monitor keeps ACAD online after unplug.
   if (b.status === "Discharging") return { state: "DISCHARGING", time: t ? t + " REMAINING" : "" };
   if (b.status === "Full" || (b.acOnline && b.percent >= 99)) return { state: "FULLY CHARGED", time: "" };
   if (b.status === "Charging")
     return t ? { state: "CHARGING", time: "FULL IN " + t } : { state: "PLUGGED IN · CHARGING", time: "" };
+  if (b.acOnline && b.status === "Not charging") return { state: "PLUGGED IN · NOT CHARGING", time: "" };
   if (b.acOnline) return { state: "PLUGGED IN", time: "" };
   return { state: "BATTERY", time: "" };
 }
@@ -79,13 +80,11 @@ function modeLabel(b) {
   return m.time ? m.state + " · " + m.time : m.state;
 }
 
-// The charge limit is holding the level: pending-charge, "full" short of 100%, or "charging" at
-// no power once the plug-in reading has settled.
+// The charge limit is holding the level below full: pending-charge, "full", or "charging" at no
+// power once the plug-in reading has settled.
 function holding(b) {
-  if (!b || !b.present || !b.acOnline) return false;
-  if (b.status === "Not charging") return true;
-  if (b.status === "Full") return b.percent < 99;
-  return b.status === "Charging" && !b.estimating && b.watts <= 0.2;
+  if (!b || !b.present || !b.acOnline || !b.limit || b.percent >= 99) return false;
+  return b.status === "Not charging" || b.status === "Full" || (b.status === "Charging" && !b.estimating && b.watts <= 0.2);
 }
 
 // Wear level: "" healthy, "worn" below 80% (the usual cycle-life rating), "replace" below 60%.

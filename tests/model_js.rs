@@ -70,7 +70,7 @@ fn mode_label_carries_time() {
         hold: modeLabel({ present: true, status: "Not charging", acOnline: 1, percent: 80 }),
         est: modeLabel({ present: true, status: "Charging", minutes: 0, acOnline: 1, percent: 47 }),
         busPowered: modeLabel({ present: true, status: "Discharging", minutes: 294, acOnline: 1, percent: 100 })
-    }));"#, json!({"bat": "DISCHARGING · 3h 48m REMAINING", "chg": "CHARGING · FULL IN 1h 05m", "full": "FULLY CHARGED", "hold": "HOLDING AT 80%",
+    }));"#, json!({"bat": "DISCHARGING · 3h 48m REMAINING", "chg": "CHARGING · FULL IN 1h 05m", "full": "FULLY CHARGED", "hold": "PLUGGED IN · NOT CHARGING",
                   "est": "PLUGGED IN · CHARGING",
                   // A bus-powered USB-C monitor keeps ACAD online after the adapter is unplugged.
                   "busPowered": "DISCHARGING · 4h 54m REMAINING"}));
@@ -96,7 +96,7 @@ fn mode_parts_names_the_drain_to_the_charge_limit() {
         drainTarget(drain),
         drainTarget({ status: "Not charging", drainTo: 80 })
     ]));"#, json!([{"state": "PLUGGED IN · DRAINING TO 80%", "time": ""}, {"state": "DISCHARGING", "time": "CALCULATING…"},
-                  {"state": "HOLDING AT 80%", "time": ""}, 80, 0]));
+                  {"state": "PLUGGED IN · NOT CHARGING", "time": ""}, 80, 0]));
 }
 
 /// The EC smooths current_now (~8 s): 30 s after unplug a 28 W load first reads 9.9 W, so the first estimate was 431 min instead of ~150.
@@ -166,17 +166,19 @@ fn holding_follows_the_charge_limit() {
     console.log(JSON.stringify({
         pending: modeLabel(at({ status: "Not charging", limit: 80 })),
         noLimit: modeLabel(at({ status: "Not charging" })),
-        fullShort: holding(at({ status: "Full" })),
-        full: holding(at({ status: "Full", percent: 100 })),
-        zeroRate: holding(at({ status: "Charging", watts: 0.1 })),
-        settling: holding(at({ status: "Charging", watts: 0, estimating: true })),
-        charging: holding(at({ status: "Charging", watts: 25 })),
-        unplugged: holding(at({ status: "Not charging", acOnline: 0 })),
-        draw: drawValue(at({ status: "Charging", watts: 0.1 })),
+        fullShort: holding(at({ status: "Full", limit: 80 })),
+        full: modeLabel(at({ status: "Not charging", percent: 100, limit: 80 })),
+        zeroRate: holding(at({ status: "Charging", watts: 0.1, limit: 80 })),
+        zeroRateNoLimit: holding(at({ status: "Charging", watts: 0.1 })),
+        settling: holding(at({ status: "Charging", watts: 0, estimating: true, limit: 80 })),
+        charging: holding(at({ status: "Charging", watts: 25, limit: 80 })),
+        unplugged: holding(at({ status: "Not charging", acOnline: 0, limit: 80 })),
+        draw: drawValue(at({ status: "Charging", watts: 0.1, limit: 80 })),
         limit: [chargeLimitPct({ kind: "framework", tool: true, limit: 80 }, false), chargeLimitPct({ kind: "framework", tool: true, limit: 80 }, true),
                 chargeLimitPct({ kind: "upower", health: true, policy: "75-80" }, false), chargeLimitPct({ kind: "upower", health: true, policy: "firmware" }, false),
                 chargeLimitPct({ kind: "framework", tool: true, limit: 100 }, false)]
-    }));"#, json!({"pending": "HOLDING AT 80%", "noLimit": "HOLDING AT 78%", "fullShort": true, "full": false, "zeroRate": true, "settling": false,
+    }));"#, json!({"pending": "HOLDING AT 80%", "noLimit": "PLUGGED IN · NOT CHARGING", "fullShort": true, "full": "FULLY CHARGED", "zeroRate": true,
+                  "zeroRateNoLimit": false, "settling": false,
                   "charging": false, "unplugged": false, "draw": "", "limit": [80, 0, 80, 0, 0]}));
 }
 

@@ -54,7 +54,11 @@ pub fn set_displays(off: bool) {
     if !off {
         dismiss_screensaver();
     }
-    for m in hypr::monitors_within(hypr::WRITE_WAIT) {
+    let monitors = hypr::monitors_within(hypr::WRITE_WAIT);
+    if monitors.is_empty() {
+        return;
+    }
+    for m in monitors {
         if safe_name_v(&m["name"]) && !(off && truthy(&m["disabled"])) {
             dpms(if off { "disable" } else { "enable" }, &m["name"]);
         }

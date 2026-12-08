@@ -209,7 +209,7 @@ mod copy {
     fn hero_and_tooltip_use_glossary() {
         let model = file("Model.js");
         let panel = file("Panel.qml");
-        has_all(&model, "Model.js", &[r#"{ state: "PLUGGED IN · CHARGING", time: "" }"#, r#"{ state: "HOLDING AT " + (b.limit || b.percent) + "%", time: "" }"#,
+        has_all(&model, "Model.js", &[r#"{ state: "PLUGGED IN · CHARGING", time: "" }"#,
                                        r#"{ state: "PLUGGED IN", time: "" }"#, r#"{ state: "DISCHARGING", time: t ? t + " REMAINING" : "" }"#]);
         has_none(&model, "Model.js", &["ON AC", "ON BATTERY"]);
         has_all(&panel, "Panel.qml", &[r#": "Plugged in""#]);
