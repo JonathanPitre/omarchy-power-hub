@@ -246,6 +246,8 @@ Battery draw with the display on showed no clear change: a median of 18.0 W
 before and 17.2 W after, across five 60 s windows each. That gap is within the
 noise, and the idle check doesn't run in this test.
 
+To work on the plugin, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## 📚 Troubleshooting notes
 
 - [Slow display lock and wake](docs/slow-display-lock-wake.md)

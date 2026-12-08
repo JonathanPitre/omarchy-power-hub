@@ -1,0 +1,78 @@
+# Rebuilds bin/power-hub on Renovate branches and commits it, so the update PR passes CI.
+# The build job runs dependency code with a read-only token; the commit job holds the App token
+# and runs none: docs/adr/0001-rebuild-binary-without-token.md.
+
+name: Rebuild binary
+
+on:
+  push:
+    branches: ['renovate/**']
+
+permissions: {}
+
+concurrency:
+  group: rebuild-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      stale: ${{ steps.diff.outputs.stale }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: scripts/build-binary.sh
+      - id: diff
+        run: git diff --quiet -- bin || echo stale=true >> "$GITHUB_OUTPUT"
+      - if: steps.diff.outputs.stale
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: binary
+          path: |
+            bin/power-hub
+            bin/power-hub.sha256
+          retention-days: 1
+
+  commit:
+    needs: build
+    if: needs.build.outputs.stale
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: binary
+          path: bin
+      - id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RENOVATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RENOVATE_APP_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+      # Commits through the API as the App, the same author as Renovate's own commits, so Renovate
+      # keeps rebasing the branch. No force: if Renovate moved the branch, its push rebuilds again.
+      - env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          BASE: ${{ github.sha }}
+        run: |
+          blob() { base64 -w0 "$1" | jq -Rs '{content: ., encoding: "base64"}' | gh api "repos/$REPO/git/blobs" --input - --jq .sha; }
+          tree=$(jq -n --arg base "$(gh api "repos/$REPO/git/commits/$BASE" --jq .tree.sha)" \
+            --arg bin "$(blob bin/power-hub)" --arg sum "$(blob bin/power-hub.sha256)" \
+            '{base_tree: $base, tree: [
+              {path: "bin/power-hub", mode: "100755", type: "blob", sha: $bin},
+              {path: "bin/power-hub.sha256", mode: "100644", type: "blob", sha: $sum}]}' \
+            | gh api "repos/$REPO/git/trees" --input - --jq .sha)
+          commit=$(jq -n --arg tree "$tree" --arg base "$BASE" \
+            '{message: "chore(deps): rebuild bin/power-hub", tree: $tree, parents: [$base]}' \
+            | gh api "repos/$REPO/git/commits" --input - --jq .sha)
+          gh api -X PATCH "repos/$REPO/git/refs/heads/$BRANCH" -f sha="$commit" -F force=false \
+            || [ "$(gh api "repos/$REPO/git/ref/heads/$BRANCH" --jq .object.sha)" != "$BASE" ]
