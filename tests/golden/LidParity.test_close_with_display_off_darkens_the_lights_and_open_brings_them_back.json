@@ -8,6 +8,7 @@
    "EVAL hl.device({ name = \"pixa3854:00-093a:0274-mouse\", enabled = false })",
    "EVAL hl.device({ name = \"kb\", enabled = false })",
    "busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery",
+   "omarchy-shell -q battery screen off",
    "qmk_hid via --backlight",
    "qmk_hid via --backlight 0"
   ],

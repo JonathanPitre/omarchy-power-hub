@@ -360,30 +360,6 @@ mod charge_parity {
             assert_eq!(s.read_config()["boost"], expected == "holding");
         }
     }
-
-
-
-    #[test]
-    fn test_battery_history_parses_upower_rows() {
-        let s = Sandbox::new();
-        s.stub("upower", "-e", 0, UPOWER_LIST);
-        s.stub("busctl", "GetHistory", 0, "a(udu) 2 1730000000 85.5 1 1730000600 84.000000 2\n");
-        replay(&s, "ChargeParity.test_battery_history_parses_upower_rows", &["battery-history"], D);
-        assert_eq!(j(&s.rust(&["battery-history"])), json!([
-            {"t": 1730000000, "pct": 85.5, "charging": true}, {"t": 1730000600, "pct": 84.0, "charging": false}]));
-        assert!(s.rust(&["battery-history"]).calls_text().contains(
-            "busctl call org.freedesktop.UPower /org/freedesktop/UPower/devices/battery_BAT1 org.freedesktop.UPower.Device GetHistory suu charge 172800 400"));
-    }
-
-    #[test]
-    fn test_battery_history_empty_without_battery() {
-        let s = Sandbox::new();
-        s.stub("upower", "-e", 0, "/org/freedesktop/UPower/devices/line_power_AC\n/org/freedesktop/UPower/devices/DisplayDevice\n");
-        s.stub("busctl", "GetHistory", 0, "a(udu) 1 1 2 1\n");
-        let rs = replay(&s, "ChargeParity.test_battery_history_empty_without_battery", &["battery-history"], D);
-        assert_eq!(j(&rs), json!([]));
-        assert!(!rs.calls_text().contains("GetHistory"));
-    }
 }
 
 pub(crate) const CPU: &str = "/sys/devices/system/cpu";

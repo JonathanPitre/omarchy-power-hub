@@ -3,6 +3,7 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
+   "omarchy-shell -q battery screen off",
    "framework_tool --fp-brightness",
    "sudo -n framework_tool --fp-brightness",
    "sudo -n <base>/bin/ops-priv fp-brightness",
@@ -41,7 +42,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"

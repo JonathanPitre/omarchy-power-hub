@@ -59,6 +59,8 @@ pub fn set_displays(off: bool) {
             dpms(if off { "disable" } else { "enable" }, &m["name"]);
         }
     }
+    // Omarchy's battery service tallies screen-on time from this report, as omarchy-brightness-display sends it.
+    exec::run(&["omarchy-shell", "-q", "battery", "screen", if off { "off" } else { "on" }], hypr::WRITE_WAIT);
 }
 
 /// Keyboard and power-LED lights follow the displays; Auto sets the keys by the room on wake.

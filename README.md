@@ -18,8 +18,9 @@ are supported where they expose the required Linux controls. See
 
 - **Battery status:** charge level, charging state, estimated time remaining,
   live power draw, battery health, charge cycles, and design capacity.
-- **Battery history:** expandable 24-hour charge and discharge chart, with
-  power readings when available.
+- **Battery history:** collapsible 24-hour chart with one column per hour,
+  time plugged in, screen-on time, and battery used. It reads the hourly
+  tallies Omarchy 4.6 keeps and hides on older versions.
 - **Sleep drain tracking:** optional measurement of battery use during sleep.
 - **Per-power-source plans:** separate settings for plugged-in and battery use:
   power mode, screen saver, displays-off timeout, auto-lock, sleep timeout,
