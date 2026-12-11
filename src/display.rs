@@ -54,11 +54,17 @@ pub fn set_displays(off: bool) {
     if !off {
         dismiss_screensaver();
     }
-    for m in hypr::monitors_within(hypr::WRITE_WAIT) {
+    let monitors = hypr::monitors_within(hypr::WRITE_WAIT);
+    if monitors.is_empty() {
+        return;
+    }
+    for m in monitors {
         if safe_name_v(&m["name"]) && !(off && truthy(&m["disabled"])) {
             dpms(if off { "disable" } else { "enable" }, &m["name"]);
         }
     }
+    // Omarchy's battery service tallies screen-on time from this report, as omarchy-brightness-display sends it.
+    exec::run(&["omarchy-shell", "-q", "battery", "screen", if off { "off" } else { "on" }], hypr::WRITE_WAIT);
 }
 
 /// Keyboard and power-LED lights follow the displays; Auto sets the keys by the room on wake.

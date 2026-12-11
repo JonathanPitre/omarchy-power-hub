@@ -3,6 +3,7 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
+   "omarchy-shell -q battery screen off",
    "qmk_hid via --backlight",
    "qmk_hid via --backlight 0"
   ],
@@ -49,6 +50,7 @@
   "calls": [
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on",
    "qmk_hid via --backlight 0"
   ],
   "evals": [

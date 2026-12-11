@@ -54,6 +54,7 @@ Panel {
     whFull: Number(service.battery.whFull) || 0,
     whDesign: Number(service.battery.whDesign) || 0,
     cycles: Number(service.battery.cycles) || 0,
+    limit: Model.chargeLimitPct(planSection.state.charge, !!planSection.state.boost),
     estimating: root.estimating
   })
   // The EC smooths battery current over ~8 s, so for ~25 s after a plug or unplug
@@ -62,14 +63,13 @@ Panel {
   Timer { id: settleTimer; interval: 30000; onTriggered: root.estimating = false }
   readonly property var tweaks: service.tweaks
   readonly property var sleepData: service.sleep
-  property bool historyOpen: false
+  readonly property bool historyOpen: setting("historyOpen", true) === true
   property bool resumeOpen: false
   property bool editingScript: false
   readonly property var resumeData: service.resume || null
   readonly property var resumeRows: resumeData ? Model.resumeRows(resumeData) : []
   readonly property color healthColor: Model.healthTier(b.health) === "replace" ? root.urgent
     : Model.healthTier(b.health) === "worn" ? planSection.yellow : root.fg
-  property var historyPts: []
 
   readonly property bool vertical: bar ? bar.vertical : false
   // "On battery" follows UPower's live state, not the polled ACAD flag: a
@@ -84,13 +84,15 @@ Panel {
   implicitWidth: barButton.implicitWidth
   implicitHeight: barButton.implicitHeight
 
-  // Right-click hides or shows the percentage for the current power state only.
-  function togglePercentage() {
+  function saveSetting(key, value) {
     var patch = {}
-    patch[Model.barPercentKey(root.onBattery)] = !root.showBarPercent
+    patch[key] = value
     root.settings = Object.assign({}, root.settings, patch)
     if (bar && bar.shell && bar.shell.updateEntryInline) bar.shell.updateEntryInline(moduleName, root.settings)
   }
+
+  // Right-click hides or shows the percentage for the current power state only.
+  function togglePercentage() { saveSetting(Model.barPercentKey(root.onBattery), !root.showBarPercent) }
 
   // Repoll as soon as UPower sees the adapter change, so time and watts follow within a second.
   property string lastStatus: "Unknown"
@@ -117,6 +119,7 @@ Panel {
     service.live = opened
     if (opened && root.tweaks.keyboard === "auto") service.act("keyboard-tick")
     if (opened) {
+      usageFile.reload()
       service.refresh()
       planSection.reload()
       flick.contentY = 0
@@ -124,32 +127,25 @@ Panel {
     }
   }
 
-
-  readonly property string hubBin: String(Qt.resolvedUrl("bin/power-hub")).replace(/^file:\/\//, "")
-
-  function loadHistory() {
-    if (histProc.running) return
-    histProc.command = [root.hubBin, "battery-history"]
-    histProc.running = true
+  // Omarchy's battery service saves its hourly tallies here on each hour, plug or screen change.
+  property var usage: Model.usageChart({}, 0)
+  function loadUsage() { usage = Model.usageChart(Model.parseUsage(usageFile.text()), Math.floor(Date.now() / 1000)) }
+  FileView {
+    id: usageFile
+    path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/omarchy/battery/usage.json"
+    watchChanges: true
+    printErrors: false
+    onFileChanged: reload()
+    onLoaded: root.loadUsage()
+    onLoadFailed: root.usage = Model.usageChart({}, 0)
   }
 
-  Process {
-    id: histProc
-    stdout: StdioCollector {
-      waitForEnd: true
-      onStreamFinished: {
-        try { root.historyPts = JSON.parse(String(text || "[]")) }
-        catch (e) { root.historyPts = [] }
-      }
-    }
-  }
   Connections {
     target: service
     function onUpdated() {
-      if (root.historyOpen) root.loadHistory()
       if (root.opened) planSection.loadStatus()
-  }
     }
+  }
 
   PowerService {
     id: service
@@ -375,12 +371,23 @@ Panel {
               Behavior on color { ColorAnimation { duration: 220 } }
 
               SequentialAnimation on opacity {
-                running: root.charging && root.opened
+                running: root.charging && !Model.holding(root.b) && root.opened
                 loops: Animation.Infinite
                 alwaysRunToEnd: true
                 NumberAnimation { from: 1.0; to: 0.5; duration: 950; easing.type: Easing.InOutSine }
                 NumberAnimation { from: 0.5; to: 1.0; duration: 950; easing.type: Easing.InOutSine }
               }
+            }
+            // The charge limit, marked on the bar while it is on.
+            Rectangle {
+              visible: root.b.limit > 0
+              width: 2
+              height: parent.height + Style.space(4)
+              radius: 1
+              x: Math.round(parent.width * root.b.limit / 100) - width / 2
+              anchors.verticalCenter: parent.verticalCenter
+              color: root.fg
+              opacity: 0.65
             }
           }
 
@@ -408,15 +415,16 @@ Panel {
               label: "Charge limit"
               value: Model.chargeLimitLabel(planSection.state.charge, !!planSection.state.boost)
             }
-            StatTile { label: "Charge cycles"; value: root.b.cycles ? String(root.b.cycles) : "—" }
             StatTile {
               label: "Health"
               value: root.b.health ? root.b.health + "%" : "—"
               valueColor: root.healthColor
             }
+            StatTile { label: "Charge cycles"; value: root.b.cycles ? String(root.b.cycles) : "—" }
           }
 
           Column {
+            visible: root.usage.measured > 0 || service.rapl.available
             width: parent.width
             spacing: Style.space(6)
 
@@ -425,113 +433,115 @@ Panel {
               implicitHeight: usageTitle.implicitHeight
               PanelSectionHeader {
                 id: usageTitle
-                text: "BATTERY USAGE"
+                text: "BATTERY HISTORY"
                 foreground: root.fg
                 fontFamily: root.fontFamily
               }
-              Text {
-                anchors.right: usageChev.left
-                anchors.rightMargin: Style.space(6)
-                anchors.verticalCenter: usageTitle.verticalCenter
-                text: service.rapl.available ? Model.raplLabel(service.rapl) : ""
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-                font.bold: true
-              }
-              Text {
-                id: usageChev
+              Row {
                 anchors.right: parent.right
                 anchors.verticalCenter: usageTitle.verticalCenter
-                text: root.historyOpen ? "▾" : "▸"
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
+                spacing: Style.space(6)
+                Text {
+                  text: service.rapl.available ? Model.raplLabel(service.rapl) : ""
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                  font.bold: true
+                }
+                Text {
+                  visible: root.usage.measured > 0
+                  text: root.historyOpen ? "▾" : "▸"
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                }
               }
               MouseArea {
+                enabled: root.usage.measured > 0
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                  root.historyOpen = !root.historyOpen
-                  if (root.historyOpen) root.loadHistory()
-                }
+                onClicked: root.saveSetting("historyOpen", !root.historyOpen)
               }
             }
 
-            BorderSurface {
-              visible: root.historyOpen
+            // One column per hour, oldest first: the level (dimmed where it only bridges two
+            // readings) over a strip for the part of the hour on external power.
+            Item {
+              id: usageChart
+              visible: root.historyOpen && root.usage.measured > 0
               width: parent.width
-              height: Style.space(52)
-              color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.03)
-              borderSpec: Border.flat(root.faint, Style.normalBorderWidth)
-              radius: Style.cornerRadius
+              implicitHeight: levelHeight + Style.space(3) + stripHeight
+              readonly property real slot: width / 24
+              readonly property int levelHeight: Style.space(36)
+              readonly property int stripHeight: Style.space(3)
+              readonly property int hoveredIndex: chartMouse.containsMouse
+                ? Math.max(0, Math.min(23, Math.floor(chartMouse.mouseX / slot))) : -1
 
-              Canvas {
-                id: usageBars
-                anchors.fill: parent
-                anchors.margins: Style.space(4)
-                property var pts: root.historyPts
-                property var bars: []
-                property color fill: root.fg
-                property color charge: Commons.Color.accent
-                function rebuild() {
-                  bars = Model.historyBars(pts, Date.now())
-                  requestPaint()
-                }
-                onPtsChanged: rebuild()
-                onFillChanged: requestPaint()
-                onChargeChanged: requestPaint()
-                Component.onCompleted: rebuild()
-                property color grid: root.faint
-                onGridChanged: requestPaint()
-                onPaint: {
-                  var ctx = getContext("2d")
-                  ctx.reset()
-                  var n = bars.length
-                  if (n < 1) return
-                  var w = width, h = height
-                  ctx.strokeStyle = grid
-                  ctx.lineWidth = 1
-                  ctx.beginPath()
-                  ctx.moveTo(0, 0.5)
-                  ctx.lineTo(w, 0.5)
-                  ctx.moveTo(0, Math.round(h / 2) + 0.5)
-                  ctx.lineTo(w, Math.round(h / 2) + 0.5)
-                  ctx.stroke()
-                  var gap = 1
-                  var bw = Math.max(1, (w - gap * (n - 1)) / n)
-                  for (var i = 0; i < n; i++) {
-                    var pct = Number(bars[i].pct)
-                    if (pct < 0) continue
-                    var bh = Math.max(1, (h - 2) * pct / 100)
-                    var c = bars[i].charging ? charge : fill
-                    ctx.fillStyle = bars[i].charging
-                      ? Qt.rgba(c.r, c.g, c.b, 0.9)
-                      : Qt.rgba(c.r, c.g, c.b, 0.35)
-                    ctx.fillRect(i * (bw + gap), h - bh, bw, bh)
+              Repeater {
+                model: root.usage.columns
+
+                Item {
+                  id: hourColumn
+                  required property var modelData
+                  required property int index
+                  x: Math.round(index * usageChart.slot)
+                  width: Math.round((index + 1) * usageChart.slot) - x - 1
+                  height: usageChart.implicitHeight
+
+                  Rectangle {
+                    visible: usageChart.hoveredIndex === hourColumn.index
+                    x: -1
+                    y: -Style.space(2)
+                    width: parent.width + 2
+                    height: parent.height + Style.space(4)
+                    radius: Style.space(2)
+                    color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.14)
+                  }
+                  Rectangle {
+                    visible: hourColumn.modelData.level >= 0
+                    width: parent.width
+                    height: Math.max(1, Math.round(usageChart.levelHeight * hourColumn.modelData.level / 100))
+                    y: usageChart.levelHeight - height
+                    radius: 1
+                    color: root.fg
+                    opacity: hourColumn.modelData.measured ? 0.9 : 0.3
+                  }
+                  Rectangle {
+                    y: usageChart.implicitHeight - height
+                    width: parent.width
+                    height: usageChart.stripHeight
+                    color: root.faint
+                    Rectangle {
+                      width: Math.round(parent.width * hourColumn.modelData.plugged / 3600)
+                      height: parent.height
+                      color: Commons.Color.accent
+                    }
                   }
                 }
               }
+
+              MouseArea {
+                id: chartMouse
+                anchors.fill: parent
+                hoverEnabled: true
+              }
+
+              PanelToolTip {
+                visible: usageChart.hoveredIndex >= 0
+                delay: 0
+                fontFamily: root.fontFamily
+                x: Math.max(0, Math.min(usageChart.width - width, (usageChart.hoveredIndex + 0.5) * usageChart.slot - width / 2))
+                y: -height - Style.space(6)
+                text: usageChart.hoveredIndex >= 0 ? Model.usageHourLabel(root.usage.columns[usageChart.hoveredIndex]) : ""
+              }
             }
-            Item {
-              visible: root.historyOpen
+
+            Row {
+              visible: usageChart.visible
               width: parent.width
-              implicitHeight: agoCap.implicitHeight
-              Text {
-                id: agoCap
-                anchors.left: parent.left
-                text: "24h ago"
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-              }
-              Text {
-                anchors.right: parent.right
-                text: "Now"
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-              }
+              spacing: Style.space(20)
+              StatRow { width: (parent.width - parent.spacing) / 2; label: "Screen on (24h)"; value: Model.fmtHours(root.usage.screen) }
+              StatRow { width: (parent.width - parent.spacing) / 2; label: "Used (24h)"; value: Math.round(root.usage.used) + "%" }
             }
           }
 

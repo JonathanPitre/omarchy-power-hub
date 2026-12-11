@@ -56,9 +56,7 @@ mod backend_switch {
             assert!(service.contains(&format!("root.hub, {verb}")), "{verb} does not run the binary");
         }
         has_all(&file("PlanSection.qml"), "PlanSection.qml", &[r#"[root.hub, "status"]"#, r#"[root.hub, "gpu"]"#]);
-        let panel = file("Panel.qml");
-        has_all(&panel, "Panel.qml", &[r#""battery-history"]"#]);
-        has_none(&panel, "Panel.qml", &[r#""python3", root.planOpsBin, "battery-history""#]);
+        has_none(&file("Panel.qml"), "Panel.qml", &["battery-history"]);
     }
 
     #[test]
@@ -211,7 +209,7 @@ mod copy {
     fn hero_and_tooltip_use_glossary() {
         let model = file("Model.js");
         let panel = file("Panel.qml");
-        has_all(&model, "Model.js", &[r#"{ state: "PLUGGED IN · CHARGING", time: "" }"#, r#"{ state: "PLUGGED IN · NOT CHARGING", time: "" }"#,
+        has_all(&model, "Model.js", &[r#"{ state: "PLUGGED IN · CHARGING", time: "" }"#,
                                        r#"{ state: "PLUGGED IN", time: "" }"#, r#"{ state: "DISCHARGING", time: t ? t + " REMAINING" : "" }"#]);
         has_none(&model, "Model.js", &["ON AC", "ON BATTERY"]);
         has_all(&panel, "Panel.qml", &[r#": "Plugged in""#]);
@@ -229,7 +227,7 @@ mod copy {
     #[test]
     fn model_helpers_exist() {
         let model = file("Model.js");
-        has_all(&model, "Model.js", &["function drawValue(b)", "function historyBars(points, now)"]);
+        has_all(&model, "Model.js", &["function drawValue(b)", "function usageChart(hours, nowSeconds)"]);
         has_none(&model, "Model.js", &["function drawLabel(b)", "function ecLabel(raw)"]);
     }
 
@@ -287,8 +285,8 @@ mod copy {
     #[test]
     fn panel_battery_usage_not_sparkline() {
         let panel = file("Panel.qml");
-        has_all(&panel, "Panel.qml", &[r#"text: "BATTERY USAGE""#, r#"label: root.charging ? "Charging at" : "Power draw""#, "property bool historyOpen: false",
-                                       "Model.drawValue", "battery-history", "24h ago"]);
+        has_all(&panel, "Panel.qml", &[r#"text: "BATTERY HISTORY""#, r#"label: root.charging ? "Charging at" : "Power draw""#, r#"setting("historyOpen", true)"#,
+                                       "Model.drawValue", "/omarchy/battery/usage.json"]);
         has_none(&panel, "Panel.qml", &["function drawLabel", "ecLabel", r#"label: "Temp""#]);
     }
 

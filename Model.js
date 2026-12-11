@@ -63,6 +63,7 @@ function modeParts(b) {
   // estimate would be hours too long.
   if (b.estimating && (b.status === "Discharging" || b.status === "Charging"))
     return { state: b.status === "Charging" ? "CHARGING" : "DISCHARGING", time: "CALCULATING…" };
+  if (holding(b)) return { state: "HOLDING AT " + b.limit + "%", time: "" };
   var t = b.minutes > 0 ? fmtDuration(b.minutes) : "";
   // Discharging wins over ACAD: a bus-powered USB-C monitor keeps ACAD online after unplug.
   if (b.status === "Discharging") return { state: "DISCHARGING", time: t ? t + " REMAINING" : "" };
@@ -79,11 +80,24 @@ function modeLabel(b) {
   return m.time ? m.state + " · " + m.time : m.state;
 }
 
+// The charge limit is holding the level within 5 points of it, below full: pending-charge, "full", or "charging" at no
+// power once the plug-in reading has settled.
+function holding(b) {
+  if (!b || !b.present || !b.acOnline || !b.limit || b.percent >= 99 || Math.abs(b.percent - b.limit) > 5) return false;
+  return b.status === "Not charging" || b.status === "Full" || (b.status === "Charging" && !b.estimating && b.watts <= 0.2);
+}
+
 // Wear level: "" healthy, "worn" below 80% (the usual cycle-life rating), "replace" below 60%.
 function healthTier(health) {
   var h = Number(health) || 0;
   if (!h || h >= 80) return "";
   return h < 60 ? "replace" : "worn";
+}
+
+// The active cap as a whole percent, or 0 when off, firmware-managed, or boosting past it.
+function chargeLimitPct(c, boosting) {
+  var n = boosting ? 0 : parseFloat(chargeLimitLabel(c, false));
+  return n > 0 && n < 100 ? n : 0;
 }
 
 // Active charge cap from the plan section's `charge` state, e.g. "80%", "Off", "Auto".
@@ -105,49 +119,67 @@ function raplLabel(rapl) {
 }
 
 function drawValue(b) {
-  if (b && (b.status === "Discharging" || b.status === "Charging") && b.watts > 0) return fmtWatts(b.watts);
+  if (b && !holding(b) && (b.status === "Discharging" || b.status === "Charging") && b.watts > 0) return fmtWatts(b.watts);
   return "";
 }
 
-function historyBars(points, now) {
-  var end = Math.floor((Number(now) || 0) / 1000);
-  if (!end) end = Math.floor(Date.now() / 1000);
-  var start = end - 86400;
-  var n = 96, step = 900;
-  var sums = [], counts = [], chg = [];
-  for (var i = 0; i < n; i++) {
-    sums.push(0);
-    counts.push(0);
-    chg.push(false);
+// The last 24 hours, oldest first, from Omarchy's battery service tallies
+// (~/.local/state/omarchy/battery/usage.json): { "<hour start>": { screen, plugged, used, level } }.
+// An hour with no level of its own (asleep or off) sits on the line between its neighbours,
+// marked unmeasured. `used` skips hours plugged in throughout: there the service counts the
+// level wobbling while the charge limit holds it as use.
+function usageChart(hours, nowSeconds) {
+  var tallies = hours || {};
+  var current = nowSeconds - nowSeconds % 3600;
+  var columns = [];
+  for (var i = 23; i >= 0; i--) {
+    var hour = tallies[current - i * 3600] || {};
+    columns.push({
+      start: current - i * 3600,
+      level: typeof hour.level === "number" ? hour.level : -1,
+      measured: typeof hour.level === "number",
+      plugged: Math.min(3600, hour.plugged || 0),
+      change: 0
+    });
   }
-  var rows = Array.isArray(points) ? points.slice() : [];
-  rows.sort(function(a, b) { return (Number(a.t) || 0) - (Number(b.t) || 0); });
-  var carry = null;
-  for (var j = 0; j < rows.length; j++) {
-    var t = Number(rows[j].t) || 0;
-    var sample = { pct: Number(rows[j].pct) || 0, charging: !!rows[j].charging };
-    if (t < start) {
-      carry = sample;
-      continue;
-    }
-    if (t > end) break;
-    var idx = Math.min(n - 1, Math.floor((t - start) / step));
-    sums[idx] += sample.pct;
-    counts[idx] += 1;
-    if (sample.charging) chg[idx] = true;
+  var before = -1, screen = 0, used = 0, measured = 0;
+  for (var c = 0; c < 24; c++) {
+    var t = tallies[columns[c].start] || {};
+    screen += Math.min(3600, t.screen || 0);
+    if (columns[c].plugged < 3600) used += t.used || 0;
+    if (!columns[c].measured) continue;
+    measured++;
+    for (var gap = before + 1; before >= 0 && gap < c; gap++)
+      columns[gap].level = columns[before].level + (columns[c].level - columns[before].level) * (gap - before) / (c - before);
+    before = c;
   }
-  var buckets = [];
-  for (i = 0; i < n; i++) {
-    if (counts[i] > 0) {
-      carry = { pct: sums[i] / counts[i], charging: chg[i] };
-      buckets.push({ pct: carry.pct, charging: carry.charging });
-    } else if (carry) {
-      buckets.push({ pct: carry.pct, charging: carry.charging });
-    } else {
-      buckets.push({ pct: -1, charging: false });
-    }
+  for (var n = 1; n < 24; n++)
+    if (columns[n - 1].level >= 0 && columns[n].level >= 0) columns[n].change = columns[n].level - columns[n - 1].level;
+  return { columns: columns, screen: screen, used: used, measured: measured };
+}
+
+function parseUsage(text) {
+  try {
+    var parsed = JSON.parse(text);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch (e) {
+    return {};
   }
-  return buckets;
+}
+
+function fmtHours(sec) {
+  var m = Math.round((Number(sec) || 0) / 60);
+  return m < 60 ? m + "m" : Math.floor(m / 60) + "h" + (m % 60 ? " " + (m % 60) + "m" : "");
+}
+
+// "09:00 – 10:00 · used 2%", for the hovered hour.
+function usageHourLabel(col) {
+  var two = function(n) { return (n < 10 ? "0" : "") + n; };
+  var hm = function(s) { var d = new Date(s * 1000); return two(d.getHours()) + ":" + two(d.getMinutes()); };
+  var span = hm(col.start) + " – " + hm(col.start + 3600);
+  var c = Math.abs(col.change) < 9.95 ? Math.round(col.change * 10) / 10 : Math.round(col.change);
+  if (col.level < 0 || c === 0) return span;
+  return span + " · " + (c > 0 ? "gained " : "used ") + Math.abs(c) + "%";
 }
 
 // ---------- Sleep-drain tracking (extras/sleep-tracking) -----------------

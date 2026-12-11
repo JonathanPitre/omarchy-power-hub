@@ -3,6 +3,7 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
+   "omarchy-shell -q battery screen off",
    "framework_tool --kblight",
    "sudo -n framework_tool --kblight",
    "framework_tool --kblight 0",
@@ -50,6 +51,7 @@
   "calls": [
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on",
    "framework_tool --kblight 30",
    "sudo -n framework_tool --kblight 30"
   ],

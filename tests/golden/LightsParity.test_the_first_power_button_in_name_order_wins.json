@@ -3,6 +3,7 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
+   "omarchy-shell -q battery screen off",
    "qmk_hid via --backlight",
    "qmk_hid via --backlight 0"
   ],

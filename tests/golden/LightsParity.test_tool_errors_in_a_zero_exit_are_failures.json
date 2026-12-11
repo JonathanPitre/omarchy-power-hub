@@ -3,6 +3,7 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
+   "omarchy-shell -q battery screen off",
    "framework_tool --kblight",
    "sudo -n framework_tool --kblight",
    "sudo -n <base>/bin/ops-priv kblight",
@@ -47,7 +48,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -80,6 +82,7 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
+   "omarchy-shell -q battery screen off",
    "framework_tool --kblight",
    "sudo -n framework_tool --kblight",
    "sudo -n <base>/bin/ops-priv kblight",
@@ -124,7 +127,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -157,6 +161,7 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
+   "omarchy-shell -q battery screen off",
    "framework_tool --kblight",
    "sudo -n framework_tool --kblight",
    "sudo -n <base>/bin/ops-priv kblight",
@@ -201,7 +206,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"

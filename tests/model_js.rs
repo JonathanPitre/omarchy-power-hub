@@ -129,38 +129,59 @@ fn charge_limit_label() {
 }
 
 #[test]
-fn history_bars_empty_are_unknown() {
-    expect(r#"var now = 1000000000000;
-    var bars = historyBars([], now);
-    console.log(JSON.stringify({ n: bars.length, first: bars[0].pct, last: bars[95].pct }));"#, json!({"n": 96, "first": -1, "last": -1}));
+fn usage_chart_without_tallies_is_unmeasured() {
+    expect(r#"var u = usageChart(parseUsage("not json"), 1800000000);
+    console.log(JSON.stringify({ n: u.columns.length, measured: u.measured, level: u.columns[23].level, used: u.used }));"#,
+           json!({"n": 24, "measured": 0, "level": -1, "used": 0}));
 }
 
 #[test]
-fn history_bars_carry_forward_after_first_sample() {
-    expect(r#"var now = 1000000000000;
-    var end = Math.floor(now / 1000);
-    var start = end - 86400;
-    var t = start + 1800;
-    var bars = historyBars([{ t: t, pct: 40, charging: false }], now);
-    var filled = bars.filter(function(b) { return b.pct >= 0; }).length;
-    console.log(JSON.stringify({ n: bars.length, b0: bars[0].pct, b1: bars[1].pct, b2: bars[2].pct, last: bars[95].pct, filled: filled }));"#,
-           json!({"n": 96, "b0": -1, "b1": -1, "b2": 40, "last": 40, "filled": 94}));
+fn usage_chart_bridges_gaps_and_skips_used_while_plugged_in() {
+    expect(r#"var now = 1800000000 - 1800000000 % 3600 + 120, h = now - now % 3600;
+    var tallies = {};
+    tallies[h - 3 * 3600] = { level: 80, used: 2, plugged: 0, screen: 3600 };
+    tallies[h - 1 * 3600] = { level: 70, used: 9, plugged: 3600, screen: 900 };
+    tallies[h] = { level: 69.5, used: 0.5, plugged: 600, screen: 5000 };
+    var u = usageChart(tallies, now), c = u.columns;
+    console.log(JSON.stringify({ first: c[20].level, bridged: c[21].level, bridgedMeasured: c[21].measured,
+      change: c[23].change, used: u.used, screen: u.screen, measured: u.measured, plugged: c[23].plugged, start: c[23].start === h }));"#,
+           json!({"first": 80, "bridged": 75, "bridgedMeasured": false, "change": -0.5, "used": 2.5, "screen": 3600 + 900 + 3600, "measured": 3, "plugged": 600, "start": true}));
 }
 
 #[test]
-fn history_bars_charging_marks_its_buckets() {
-    let Some(got) = run(r#"var now = 1000000000000;
-    var end = Math.floor(now / 1000);
-    var start = end - 86400;
-    var bars = historyBars([
-        { t: start + 100, pct: 50, charging: false },
-        { t: start + 3600, pct: 70, charging: true }
-    ], now);
-    var chg = [];
-    for (var i = 0; i < bars.length; i++) if (bars[i].charging) chg.push(i);
-    console.log(JSON.stringify({ chg: chg, pctHour1: bars[4].pct }));"#) else { return };
-    assert!(got["chg"].as_array().unwrap().contains(&json!(4)));
-    assert_eq!(got["pctHour1"], 70);
+fn usage_hour_label_names_the_change() {
+    let Some(got) = run(r#"console.log(JSON.stringify([
+        usageHourLabel({ start: 0, level: 60, change: -2.04 }),
+        usageHourLabel({ start: 0, level: 60, change: 12.4 }),
+        usageHourLabel({ start: 0, level: -1, change: 0 })
+    ]));"#) else { return };
+    let got: Vec<String> = serde_json::from_value(got).unwrap();
+    assert!(got[0].ends_with(" · used 2%") && got[1].ends_with(" · gained 12%") && !got[2].contains('·'), "{got:?}");
+}
+
+#[test]
+fn holding_follows_the_charge_limit() {
+    expect(r#"var ac = { present: true, acOnline: 1, percent: 78, watts: 0 };
+    var at = function(o) { return Object.assign({}, ac, o); };
+    console.log(JSON.stringify({
+        pending: modeLabel(at({ status: "Not charging", limit: 80 })),
+        noLimit: modeLabel(at({ status: "Not charging" })),
+        fullShort: holding(at({ status: "Full", limit: 80 })),
+        full: modeLabel(at({ status: "Not charging", percent: 100, limit: 80 })),
+        zeroRate: holding(at({ status: "Charging", watts: 0.1, limit: 80 })),
+        zeroRateNoLimit: holding(at({ status: "Charging", watts: 0.1 })),
+        weakCharger: holding(at({ status: "Charging", watts: 0.1, percent: 50, limit: 80 })),
+        aboveLimit: holding(at({ status: "Not charging", percent: 92, limit: 80 })),
+        settling: holding(at({ status: "Charging", watts: 0, estimating: true, limit: 80 })),
+        charging: holding(at({ status: "Charging", watts: 25, limit: 80 })),
+        unplugged: holding(at({ status: "Not charging", acOnline: 0, limit: 80 })),
+        draw: drawValue(at({ status: "Charging", watts: 0.1, limit: 80 })),
+        limit: [chargeLimitPct({ kind: "framework", tool: true, limit: 80 }, false), chargeLimitPct({ kind: "framework", tool: true, limit: 80 }, true),
+                chargeLimitPct({ kind: "upower", health: true, policy: "75-80" }, false), chargeLimitPct({ kind: "upower", health: true, policy: "firmware" }, false),
+                chargeLimitPct({ kind: "framework", tool: true, limit: 100 }, false)]
+    }));"#, json!({"pending": "HOLDING AT 80%", "noLimit": "PLUGGED IN · NOT CHARGING", "fullShort": true, "full": "FULLY CHARGED", "zeroRate": true,
+                  "zeroRateNoLimit": false, "weakCharger": false, "aboveLimit": false, "settling": false,
+                  "charging": false, "unplugged": false, "draw": "", "limit": [80, 0, 80, 0, 0]}));
 }
 
 #[test]

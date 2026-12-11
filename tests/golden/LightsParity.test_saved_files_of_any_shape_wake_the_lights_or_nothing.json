@@ -4,7 +4,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -48,7 +49,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -92,7 +94,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -136,7 +139,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -180,7 +184,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -224,7 +229,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -268,7 +274,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -312,7 +319,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -356,7 +364,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -400,7 +409,8 @@
   "stdout": "ok\n",
   "calls": [
    "pkill -x ttfx",
-   "pkill -f [o]rg.omarchy.screensaver"
+   "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on"
   ],
   "evals": [
    "hl.config({ cursor = { invisible = false } })"
@@ -445,6 +455,7 @@
   "calls": [
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on",
    "qmk_hid via --backlight 41"
   ],
   "evals": [
@@ -486,6 +497,7 @@
   "calls": [
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on",
    "qmk_hid via --backlight 41"
   ],
   "evals": [

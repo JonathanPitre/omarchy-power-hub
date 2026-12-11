@@ -7,8 +7,15 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Changed
+
+- Battery history now shows the last 24 hours as one column per hour, with a strip for time plugged in, a tooltip for each hour, and totals for screen-on time and battery used. It reads the tallies Omarchy 4.6 already keeps, so the panel no longer queries UPower for history. Click the header to collapse it, and the panel remembers that. Battery used leaves out hours spent fully plugged in, where Omarchy counts the level wobbling at the charge limit as use.
+- Health sits under Capacity, as in Omarchy's own panel.
+- The charge bar marks the charge limit while it is on. When the limit holds the battery, the header reads "Holding at 80%" (the limit), the power draw row hides, and the charging pulse stops.
+
 ### Fixed
 
+- Screen-on time in Omarchy's battery history no longer counts the time power-hub has the displays off.
 - Displays off holds with a portable monitor plugged in and across auto-lock. When a blanked monitor dropped off the bus, Hyprland reported it as input, relit the laptop panel and moved the cursor onto it; later, auto-locking or a lock-screen resume relit every monitor with no input, and the plugin read each of those as the user returning and turned the power LED back on. While the displays are off, only the wake poll decides now, saved heads survive slow reconnects, and non-input relights (hotplugs, auto-lock, and lock-screen resume) blank again while real input, lid open, or unlocking wakes. Blanking also no longer rewrites the idle timers in `shell.json`, which restarted Omarchy's idle monitor and relit the screens.
 
 ## [0.0.65] - 2026-11-26

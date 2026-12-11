@@ -3,6 +3,7 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
+   "omarchy-shell -q battery screen off",
    "framework_tool --kblight",
    "framework_tool --kblight 0",
    "framework_tool --fp-brightness",
@@ -44,6 +45,7 @@
   "calls": [
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on",
    "framework_tool --kblight 30",
    "framework_tool --fp-led-level auto"
   ],
@@ -78,6 +80,7 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
+   "omarchy-shell -q battery screen off",
    "framework_tool --kblight",
    "framework_tool --kblight 0",
    "framework_tool --fp-brightness",
@@ -119,6 +122,7 @@
   "calls": [
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on",
    "framework_tool --kblight 30",
    "framework_tool --fp-led-level auto"
   ],

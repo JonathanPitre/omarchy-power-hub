@@ -3,6 +3,7 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
+   "omarchy-shell -q battery screen off",
    "framework_tool --kblight",
    "sudo -n framework_tool --kblight",
    "sudo -n <base>/bin/ops-priv kblight",
@@ -52,6 +53,7 @@
   "calls": [
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on",
    "framework_tool --kblight 30",
    "sudo -n framework_tool --kblight 30",
    "sudo -n <base>/bin/ops-priv kblight 30",
@@ -90,6 +92,7 @@
   "code": 0,
   "stdout": "ok\n",
   "calls": [
+   "omarchy-shell -q battery screen off",
    "framework_tool --kblight",
    "sudo -n framework_tool --kblight",
    "sudo -n <base>/root/usr/local/libexec/omarchy-power-hub/ops-priv kblight",
@@ -139,6 +142,7 @@
   "calls": [
    "pkill -x ttfx",
    "pkill -f [o]rg.omarchy.screensaver",
+   "omarchy-shell -q battery screen on",
    "framework_tool --kblight 30",
    "sudo -n framework_tool --kblight 30",
    "sudo -n <base>/root/usr/local/libexec/omarchy-power-hub/ops-priv kblight 30",
