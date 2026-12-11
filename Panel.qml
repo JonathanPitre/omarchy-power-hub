@@ -415,12 +415,12 @@ Panel {
               label: "Charge limit"
               value: Model.chargeLimitLabel(planSection.state.charge, !!planSection.state.boost)
             }
-            StatTile { label: "Charge cycles"; value: root.b.cycles ? String(root.b.cycles) : "—" }
             StatTile {
               label: "Health"
               value: root.b.health ? root.b.health + "%" : "—"
               valueColor: root.healthColor
             }
+            StatTile { label: "Charge cycles"; value: root.b.cycles ? String(root.b.cycles) : "—" }
           }
 
           Column {
