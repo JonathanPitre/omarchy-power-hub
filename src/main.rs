@@ -101,6 +101,7 @@ fn main() {
                 std::process::exit(2);
             }
         },
+        Some("airplane") => report(travel::airplane()),
         Some("travel") => match args.get(1).map(String::as_str).filter(|a| args.len() == 2 && matches!(*a, "on" | "off")) {
             Some(arg) => report(travel::travel(arg == "on").unwrap_or_else(|e| format!("Travel operation could not save its recovery state: {e}"))),
             None => {
@@ -125,7 +126,7 @@ fn main() {
             std::process::exit(code);
         }
         _ => {
-            eprintln!("usage: power-hub status|data|action|resume-status|resume-run|config|ac|drain-to|gpu|helper-needed|set|profile|charge|boost|health|quick-dim|travel|tweak|apply|apply-profile|apply-tweaks|unpin|cpu|helper-install|boost-check|idle-wake-poll|displays|lights|lid-closed|lid-opened|idle-lock|saver-past-inhibitor|recover-ucsi");
+            eprintln!("usage: power-hub status|data|action|resume-status|resume-run|config|ac|drain-to|gpu|helper-needed|set|profile|charge|boost|health|quick-dim|travel|airplane|tweak|apply|apply-profile|apply-tweaks|unpin|cpu|helper-install|boost-check|idle-wake-poll|displays|lights|lid-closed|lid-opened|idle-lock|saver-past-inhibitor|recover-ucsi");
             std::process::exit(2);
         }
     }

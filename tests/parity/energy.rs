@@ -376,6 +376,29 @@ mod travel_parity {
     }
 
     #[test]
+    fn airplane_mode_on_battery_owns_the_travel_it_starts() {
+        let s = Sandbox::new();
+        travel_env().setup(&s);
+        let radios = |v: &str| ["rfkill0", "rfkill1"].iter().for_each(|r| { s.write(&format!("/sys/class/rfkill/{r}/soft"), v); });
+        let travel = |argv: &[&str]| (s.rust(argv).code, fs::read_to_string(s.target(TRAVEL_FILE)).map_or(json!(false), |t| parsed(&t)["on"].clone()));
+        s.stub("busctl", "OnBattery", 0, "b true\n");
+        radios("0");
+        assert_eq!(travel(&["airplane"]).1, json!(false));
+        radios("1");
+        assert_eq!(travel(&["airplane"]), (0, json!(true)));
+        assert_eq!(travel(&["airplane"]), (0, json!(true)), "another rfkill event changes nothing");
+        radios("0");
+        assert_eq!(travel(&["airplane"]), (0, json!(false)));
+
+        s.stub("busctl", "OnBattery", 0, "b false\n");
+        radios("1");
+        assert_eq!(travel(&["airplane"]).1, json!(false), "plugged in");
+        assert_eq!(travel(ON), (0, json!(true)));
+        radios("0");
+        assert_eq!(travel(&["airplane"]).1, json!(true), "a Travel airplane mode did not start stays on");
+    }
+
+    #[test]
     fn test_travel_sets_power_saver_and_leaves_cpu_boost_alone() {
         let s = Sandbox::new();
         travel_env().setup(&s);
