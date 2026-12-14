@@ -1178,6 +1178,22 @@ mod fans {
         assert_eq!((fans["duty"].clone(), calls), (json!(null), vec!["pwm-mode hwmon2 1 5".to_string()]));
     }
 
+    #[test]
+    fn a_failed_manual_write_falls_back_to_auto() {
+        let s = Sandbox::new();
+        s.install_helper(false);
+        s.stub("sudo", "pwm-mode", 0, "");
+        s.stub("sudo", "pwm hwmon2", 1, "");
+        s.stub("pkexec", "", 1, "denied");
+        s.write("/sys/class/hwmon/hwmon2/name", "nct6775\n");
+        s.write("/sys/class/hwmon/hwmon2/pwm1", "120\n");
+        s.write("/sys/class/hwmon/hwmon2/pwm1_enable", "5\n");
+        let r = s.rust(&["action", "fan", "60"]);
+        let helper = format!("sudo -n {}/ops-priv", s.helper_dir().display());
+        assert_eq!(fan_calls_via(&s, &helper), ["pwm hwmon2 1 60", "pwm-mode hwmon2 1 5"]);
+        assert_eq!(j(&r)["fans"]["duty"], json!(null));
+    }
+
     fn fan_calls_via(s: &Sandbox, helper: &str) -> Vec<String> {
         fs::read_to_string(&s.calls_log).unwrap_or_default().lines().filter_map(|c| c.strip_prefix(&format!("{helper} "))).map(String::from).collect()
     }

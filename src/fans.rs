@@ -151,6 +151,11 @@ pub fn set(duty: &str) -> String {
         (Control::Pwm(_), None) => pwm_release(),
         (Control::Pwm(outputs), Some(n)) => pwm_hold(&outputs, n),
     };
+    if !err.is_empty() && percent.is_some() {
+        // A fan half switched to manual is worse than the firmware's own control.
+        set("auto");
+        return err;
+    }
     if err.is_empty() {
         let _ = match percent {
             None => fs::remove_file(duty_file()).and_then(|()| fs::remove_file(modes_file()).or(Ok(()))),
