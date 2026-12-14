@@ -461,3 +461,18 @@ fn thermalset_moves_only_the_fan_ramp() {
         assert_eq!(s.run(args).status.code(), Some(2), "{args:?}");
     }
 }
+
+#[test]
+fn pwm_drives_only_a_real_fan_output_within_bounds() {
+    let s = Sandbox::new("pwm");
+    let enable = s.put("class/hwmon/hwmon2/pwm1_enable", "5");
+    let duty = s.put("class/hwmon/hwmon2/pwm1", "120");
+    for args in [["pwm", "hwmon2", "1", "5"].as_slice(), &["pwm", "hwmon2", "1", "101"], &["pwm", "hwmon2/..", "1", "50"], &["pwm", "hwmon", "1", "50"],
+                 &["pwm", "hwmon9", "1", "50"], &["pwm", "hwmon2", "9", "50"], &["pwm-mode", "hwmon2", "1", "0"], &["pwm-mode", "hwmon2", "1", "1"], &["pwm", "hwmon2", "1"]] {
+        assert_eq!(s.run(args).status.code(), Some(2), "{args:?}");
+    }
+    assert!(s.run(&["pwm", "hwmon2", "1", "60"]).status.success());
+    assert_eq!((read(&enable), read(&duty)), ("1".into(), "153".into()));
+    assert!(s.run(&["pwm-mode", "hwmon2", "1", "5"]).status.success());
+    assert_eq!(read(&enable), "5");
+}

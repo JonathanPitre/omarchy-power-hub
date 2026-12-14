@@ -22,9 +22,10 @@ are supported where they expose the required Linux controls. See
   number keys switch between them. Every section folds on its title.
 - **Fans:** each fan's speed and the CPU temperature, on any machine whose fans
   report their speed to Linux. The tab hides when none do. On Framework
-  laptops with `framework_tool`, Manual holds the fans at 10 to 100% until
-  Auto or a reboot. Sleep hands them back to the firmware and wake restores
-  the setting. Quiet and Silent curves let the CPU run 6 or 12 °C warmer
+  laptops with `framework_tool`, and on any machine whose fan outputs Linux
+  can drive (hwmon PWM, not GPU fans), Manual holds the fans at 10 to 100%
+  until Auto or a reboot. Sleep hands them back to the firmware and wake restores
+  the setting. On Framework laptops, Quiet and Silent curves let the CPU run 6 or 12 °C warmer
   before the fans start and before they reach full speed. Login sets the
   curve again after a power-off.
 - **Battery history:** 24-hour chart with one column per hour,
