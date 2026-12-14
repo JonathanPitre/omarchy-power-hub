@@ -173,7 +173,7 @@ mod button_chrome {
     fn idle_grid_shows_plugged_in_then_battery() {
         let src = file("PlanSection.qml");
         assert!(src.find(r#"side: "ac", title: "PLUGGED IN""#).unwrap() < src.find(r#"side: "battery", title: "BATTERY""#).unwrap());
-        has_all(&src, "PlanSection.qml", &["icon: \"󰚥\"", "icon: \"󰁹\"", "delegate: Dropdown {", r#"text: "POWER & BATTERY""#, r#"{ key: "profile", label: "Power mode" }"#]);
+        has_all(&src, "PlanSection.qml", &["icon: \"󰚥\"", "icon: \"󰁹\"", "delegate: Dropdown {", r#"title: "POWER & BATTERY""#, r#"{ key: "profile", label: "Power mode" }"#]);
         has_none(&src, "PlanSection.qml", &["NOW", "sidePicked", "system-default"]);
     }
 
@@ -282,10 +282,19 @@ mod copy {
         has_all(&file("Panel.qml"), "Panel.qml", &["estimating: root.estimating", "interval: 30000; onTriggered: root.estimating = false", r#"if (root.lastStatus !== "Unknown")"#]);
     }
 
+    /// Design rule: every section collapses, so only Section.qml draws a section header.
+    #[test]
+    fn every_section_collapses() {
+        for name in ["Panel.qml", "PlanSection.qml"] {
+            has_none(&file(name), name, &["PanelSectionHeader", "historyOpen", "resumeOpen"]);
+        }
+        has_all(&file("Section.qml"), "Section.qml", &["PanelSectionHeader", "panel.toggleSection(sec.key, sec.defaultOpen)"]);
+    }
+
     #[test]
     fn panel_battery_usage_not_sparkline() {
         let panel = file("Panel.qml");
-        has_all(&panel, "Panel.qml", &[r#"text: "BATTERY HISTORY""#, r#"label: root.charging ? "Charging at" : "Power draw""#, r#"setting("historyOpen", true)"#,
+        has_all(&panel, "Panel.qml", &[r#"title: "BATTERY HISTORY""#, r#"label: root.charging ? "Charging at" : "Power draw""#, r#"key: "history""#,
                                        "Model.drawValue", "/omarchy/battery/usage.json"]);
         has_none(&panel, "Panel.qml", &["function drawLabel", "ecLabel", r#"label: "Temp""#]);
     }

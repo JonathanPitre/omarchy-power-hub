@@ -13,6 +13,10 @@ cargo clippy --locked --all-targets --features fixture-root -- -D warnings
 scripts/build-binary.sh --check
 ```
 
+## 🧩 Panel sections
+
+Build every panel section with `Section.qml`, so it collapses and the panel remembers it. Give it a `key` no other section uses, a `title`, and `help` for an ⓘ tooltip. Put header controls in `trailing`. Set `defaultOpen: false` for a section that should start folded. `tests/source.rs` fails if a panel file draws a section header any other way.
+
 ## 📦 The committed binary
 
 Users install without Rust tools, so `bin/power-hub` and `bin/power-hub.sha256` are committed. After any change under `src/`, to `Cargo.toml`, `Cargo.lock` or `rust-toolchain.toml`, rebuild both and commit them with the change:
