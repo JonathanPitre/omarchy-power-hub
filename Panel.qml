@@ -991,7 +991,7 @@ Panel {
 
             // A curve moves where the EC starts the fans and where it runs them flat out.
             Item {
-              visible: service.fans.control === true
+              visible: service.fans.control === true && service.fans.curve !== null
               width: parent.width
               implicitHeight: Style.space(34)
               Text {

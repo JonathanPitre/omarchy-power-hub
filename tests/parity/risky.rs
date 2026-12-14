@@ -1146,4 +1146,55 @@ mod fans {
         assert_eq!(step("stock").1, ["framework_tool --thermalset 0 -1 -1 -1 40 60", "framework_tool --thermalset 1 -1 -1 -1 45 70"]);
         assert_eq!(step("loud"), (json!("stock"), vec![]));
     }
+
+    #[test]
+    fn pwm_fans_hold_a_duty_and_get_their_own_mode_back() {
+        let s = Sandbox::new();
+        s.install_helper(false);
+        s.stub("sudo", "pwm", 0, "");
+        s.write("/sys/class/hwmon/hwmon2/name", "nct6775\n");
+        s.write("/sys/class/hwmon/hwmon2/fan1_input", "900\n");
+        s.write("/sys/class/hwmon/hwmon2/pwm1", "120\n");
+        s.write("/sys/class/hwmon/hwmon2/pwm1_enable", "5\n");
+        s.write("/sys/class/hwmon/hwmon3/name", "amdgpu\n");
+        s.write("/sys/class/hwmon/hwmon3/pwm1", "80\n");
+        s.write("/sys/class/hwmon/hwmon3/pwm1_enable", "2\n");
+        let helper = format!("sudo -n {}/ops-priv", s.helper_dir().display());
+        let step = |argv: &[&str]| {
+            let r = s.rust(argv);
+            let calls: Vec<String> = r.calls.iter().filter_map(|c| c.strip_prefix(&format!("{helper} "))).map(String::from).collect();
+            (j(&r)["fans"].clone(), calls)
+        };
+        let (fans, calls) = step(&["action", "fan", "60"]);
+        assert_eq!((&fans["control"], &fans["duty"], &fans["curve"]), (&json!(true), &json!(60), &json!(null)));
+        assert_eq!(calls, ["pwm hwmon2 1 60"], "the GPU keeps its fan");
+        s.write("/sys/class/hwmon/hwmon2/pwm1_enable", "1\n");
+        assert_eq!(step(&["action", "fan", "40"]).1, ["pwm hwmon2 1 40"]);
+        s.rust(&["lights", "off"]);
+        assert_eq!(fan_calls_via(&s, &helper), ["pwm-mode hwmon2 1 5"], "the mode from before Manual, not the manual one");
+        s.rust(&["lights", "on"]);
+        assert_eq!(fan_calls_via(&s, &helper), ["pwm hwmon2 1 40"]);
+        let (fans, calls) = step(&["action", "fan", "auto"]);
+        assert_eq!((fans["duty"].clone(), calls), (json!(null), vec!["pwm-mode hwmon2 1 5".to_string()]));
+    }
+
+    #[test]
+    fn a_failed_manual_write_falls_back_to_auto() {
+        let s = Sandbox::new();
+        s.install_helper(false);
+        s.stub("sudo", "pwm-mode", 0, "");
+        s.stub("sudo", "pwm hwmon2", 1, "");
+        s.stub("pkexec", "", 1, "denied");
+        s.write("/sys/class/hwmon/hwmon2/name", "nct6775\n");
+        s.write("/sys/class/hwmon/hwmon2/pwm1", "120\n");
+        s.write("/sys/class/hwmon/hwmon2/pwm1_enable", "5\n");
+        let r = s.rust(&["action", "fan", "60"]);
+        let helper = format!("sudo -n {}/ops-priv", s.helper_dir().display());
+        assert_eq!(fan_calls_via(&s, &helper), ["pwm hwmon2 1 60", "pwm-mode hwmon2 1 5"]);
+        assert_eq!(j(&r)["fans"]["duty"], json!(null));
+    }
+
+    fn fan_calls_via(s: &Sandbox, helper: &str) -> Vec<String> {
+        fs::read_to_string(&s.calls_log).unwrap_or_default().lines().filter_map(|c| c.strip_prefix(&format!("{helper} "))).map(String::from).collect()
+    }
 }

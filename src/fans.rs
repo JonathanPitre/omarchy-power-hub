@@ -1,4 +1,4 @@
-//! Fan speeds and CPU temperature from hwmon, and a fixed fan duty on Framework laptops.
+//! Fan speeds and CPU temperature from hwmon, and a fixed fan duty through the Framework EC or hwmon PWM.
 use crate::{charge, config, exec, kblight, paths, power, tweaks};
 use serde_json::{Value, json};
 use std::fs;
@@ -20,8 +20,53 @@ fn saved_duty() -> Option<i64> {
     read_int(&duty_file()).filter(|n| (10..=100).contains(n))
 }
 
-fn control_available() -> bool {
+/// GPU drivers keep their own fan: Manual holds the machine's fans.
+const GPU_DRIVERS: [&str; 3] = ["amdgpu", "nouveau", "radeon"];
+
+/// The original `pwmN_enable` of each output Manual took, as `hwmonN i mode` lines, to give back.
+fn modes_file() -> PathBuf {
+    paths::plugin_run_dir().join("fan-modes")
+}
+
+/// Who sets fan speed: a Framework laptop's EC, the kernel's PWM outputs, or nobody.
+enum Control {
+    Ec,
+    Pwm(Vec<(String, u32)>),
+    None,
+}
+
+fn ec_available() -> bool {
     power::framework() && exec::on_path("framework_tool")
+}
+
+fn control() -> Control {
+    if ec_available() {
+        return Control::Ec;
+    }
+    let outputs: Vec<(String, u32)> = hwmons().into_iter().filter(|(n, _)| !GPU_DRIVERS.contains(&n.as_str())).flat_map(|(_, p)| {
+        let dir = p.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
+        (1..=8).filter(move |i| p.join(format!("pwm{i}")).is_file() && p.join(format!("pwm{i}_enable")).is_file()).map(move |i| (dir.clone(), i))
+    }).collect();
+    if outputs.is_empty() { Control::None } else { Control::Pwm(outputs) }
+}
+
+/// Every output at `percent`, saving how each was driven the first time.
+fn pwm_hold(outputs: &[(String, u32)], percent: i64) -> String {
+    if !modes_file().exists() {
+        let modes: String = outputs.iter().filter_map(|(h, i)| {
+            read_int(&paths::root(&format!("/sys/class/hwmon/{h}/pwm{i}_enable"))).map(|m| format!("{h} {i} {m}\n"))
+        }).collect();
+        if let Err(e) = fs::create_dir_all(paths::plugin_run_dir()).and_then(|()| fs::write(modes_file(), modes)) {
+            return e.to_string();
+        }
+    }
+    outputs.iter().map(|(h, i)| charge::privileged(&["pwm", h, &i.to_string(), &percent.to_string()])).find(|e| !e.is_empty()).unwrap_or_default()
+}
+
+/// Each output back to how it was driven before Manual.
+fn pwm_release() -> String {
+    let modes = fs::read_to_string(modes_file()).unwrap_or_default();
+    modes.lines().map(|l| charge::privileged(&[&["pwm-mode"], &l.split_whitespace().collect::<Vec<_>>()[..]].concat())).find(|e| !e.is_empty()).unwrap_or_default()
 }
 
 /// `framework_tool` with these flags: its output, or the error to show.
@@ -57,7 +102,7 @@ fn saved_curve(prefs: &serde_json::Value) -> &str {
 /// once, while still stock, and kept, so every curve is set from it rather than from the last one.
 pub fn set_curve(name: &str) -> String {
     let Some(&(_, shift)) = CURVES.iter().find(|(n, _)| *n == name) else { return "Fan curve is stock, quiet or silent".into() };
-    if !control_available() {
+    if !ec_available() {
         return "Fan curve cannot be set on this machine".into();
     }
     let mut prefs = config::saved_prefs();
@@ -90,22 +135,31 @@ pub fn apply_saved_curve() -> String {
     }
 }
 
-/// `auto` hands the fans back to the EC; 10 to 100 holds them at that percent until auto or reboot.
+/// `auto` hands the fans back to the firmware; 10 to 100 holds them at that percent until auto or reboot.
 pub fn set(duty: &str) -> String {
-    if !control_available() {
-        return "Fan speed cannot be set on this machine".into();
-    }
-    let err = match duty {
-        "auto" => ec(&["--autofanctrl"]),
+    let percent = match duty {
+        "auto" => None,
         n => match n.parse::<i64>() {
-            Ok(n) if (10..=100).contains(&n) => ec(&["--fansetduty", &n.to_string()]),
+            Ok(n) if (10..=100).contains(&n) => Some(n),
             _ => return "Fan speed is auto or 10 to 100".into(),
         },
     };
+    let err = match (control(), percent) {
+        (Control::None, _) => return "Fan speed cannot be set on this machine".into(),
+        (Control::Ec, None) => ec(&["--autofanctrl"]),
+        (Control::Ec, Some(n)) => ec(&["--fansetduty", &n.to_string()]),
+        (Control::Pwm(_), None) => pwm_release(),
+        (Control::Pwm(outputs), Some(n)) => pwm_hold(&outputs, n),
+    };
+    if !err.is_empty() && percent.is_some() {
+        // A fan half switched to manual is worse than the firmware's own control.
+        set("auto");
+        return err;
+    }
     if err.is_empty() {
-        let _ = match duty {
-            "auto" => fs::remove_file(duty_file()),
-            n => fs::create_dir_all(paths::plugin_run_dir()).and_then(|()| fs::write(duty_file(), n)),
+        let _ = match percent {
+            None => fs::remove_file(duty_file()).and_then(|()| fs::remove_file(modes_file()).or(Ok(()))),
+            Some(n) => fs::create_dir_all(paths::plugin_run_dir()).and_then(|()| fs::write(duty_file(), n.to_string())),
         };
     }
     err
@@ -114,17 +168,20 @@ pub fn set(duty: &str) -> String {
 /// The EC's curve through sleep, so a fan held low never cooks a closed bag; the held duty again at wake.
 pub fn sleep(off: bool) {
     if let Some(n) = saved_duty() {
-        if off { ec(&["--autofanctrl"]) } else { ec(&["--fansetduty", &n.to_string()]) };
+        match (control(), off) {
+            (Control::Ec, true) => ec(&["--autofanctrl"]),
+            (Control::Ec, false) => ec(&["--fansetduty", &n.to_string()]),
+            (Control::Pwm(_), true) => pwm_release(),
+            (Control::Pwm(outputs), false) => pwm_hold(&outputs, n),
+            (Control::None, _) => String::new(),
+        };
     }
 }
 
-/// `{"rpm": [..], "cpuTemp": °C or null, "control": bool, "duty": percent or null for auto, "curve": name}`. ACPI's fan only counts when no driver reports one,
+/// `{"rpm": [..], "cpuTemp": °C or null, "control": bool, "duty": percent or null for auto, "curve": name or null off the EC}`. ACPI's fan only counts when no driver reports one,
 /// since on laptops it repeats the embedded controller's fan 1.
 pub fn status() -> Value {
-    let mut hwmons: Vec<(String, std::path::PathBuf)> = fs::read_dir(paths::root("/sys/class/hwmon"))
-        .map(|d| d.flatten().map(|e| e.path()).filter_map(|p| Some((fs::read_to_string(p.join("name")).ok()?.trim().to_string(), p))).collect())
-        .unwrap_or_default();
-    hwmons.sort_by(|a, b| a.1.cmp(&b.1));
+    let hwmons = hwmons();
     let rpm_of = |acpi: bool| -> Vec<i64> {
         hwmons.iter().filter(|(n, _)| (n == "acpi_fan") == acpi)
             .flat_map(|(_, p)| (1..=8).map_while(|i| read_int(&p.join(format!("fan{i}_input")))))
@@ -133,5 +190,16 @@ pub fn status() -> Value {
     let rpm = Some(rpm_of(false)).filter(|v| !v.is_empty()).unwrap_or_else(|| rpm_of(true));
     let cpu_temp = hwmons.iter().filter(|(n, _)| CPU_SENSORS.contains(&n.as_str()))
         .find_map(|(_, p)| read_int(&p.join("temp1_input"))).map(|m| (m as f64 / 1000.0).round() as i64);
-    json!({"rpm": rpm, "cpuTemp": cpu_temp, "control": control_available(), "duty": saved_duty(), "curve": saved_curve(&config::saved_prefs())})
+    let control = control();
+    let curve = matches!(control, Control::Ec).then(|| saved_curve(&config::saved_prefs()).to_string());
+    json!({"rpm": rpm, "cpuTemp": cpu_temp, "control": !matches!(control, Control::None), "duty": saved_duty(), "curve": curve})
+}
+
+/// `(driver name, dir)` of every hwmon device, in path order.
+fn hwmons() -> Vec<(String, PathBuf)> {
+    let mut hwmons: Vec<(String, PathBuf)> = fs::read_dir(paths::root("/sys/class/hwmon"))
+        .map(|d| d.flatten().map(|e| e.path()).filter_map(|p| Some((fs::read_to_string(p.join("name")).ok()?.trim().to_string(), p))).collect())
+        .unwrap_or_default();
+    hwmons.sort_by(|a, b| a.1.cmp(&b.1));
+    hwmons
 }

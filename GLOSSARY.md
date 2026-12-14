@@ -13,7 +13,7 @@ One family of settings in the **Panel**, picked from the bar under the battery s
 _Avoid_: page, category, menu
 
 **Fan speed**:
-Auto lets the laptop's firmware pick fan speed from its temperatures. Manual holds every fan at one percent until Auto, sleep or reboot.
+Auto lets the firmware pick fan speed from its temperatures. Manual holds every fan at one percent until Auto, sleep or reboot.
 _Avoid_: fan mode, fan profile
 
 **Fan curve**:

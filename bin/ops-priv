@@ -114,6 +114,24 @@ case "${1:-}" in
     [ "$6" -ge 1 ] && [ "$6" -le 100 ] && [ "$7" -ge 1 ] && [ "$7" -le 100 ] || { echo "threshold 1-100" >&2; exit 2; }
     exec /usr/bin/framework_tool --thermalset "$2" -1 -1 -1 "$6" "$7"
     ;;
+  pwm|pwm-mode)
+    # A hwmon fan output: pwm holds 10 to 100 percent, never stopped; pwm-mode gives back a firmware
+    # or kernel mode (2 and up), never full speed (0) or manual (1).
+    case "${2:-}" in hwmon|hwmon*[!0-9]*) echo "bad hwmon" >&2; exit 2 ;; hwmon*) ;; *) echo "bad hwmon" >&2; exit 2 ;; esac
+    for v in "${3:-}" "${4:-}"; do
+      case "$v" in ''|*[!0-9]*) echo "bad value" >&2; exit 2 ;; esac
+    done
+    [ "$#" = 4 ] && [ "$3" -ge 1 ] && [ "$3" -le 8 ] || { echo "bad arguments" >&2; exit 2; }
+    out="/sys/class/hwmon/$2/pwm$3"
+    [ -f "$out" ] && [ -f "${out}_enable" ] || { echo "no such fan output" >&2; exit 2; }
+    if [ "$1" = pwm ]; then
+      [ "$4" -ge 10 ] && [ "$4" -le 100 ] || { echo "duty 10-100" >&2; exit 2; }
+      echo 1 > "${out}_enable" && echo $(( $4 * 255 / 100 )) > "$out"
+    else
+      [ "$4" -ge 2 ] && [ "$4" -le 9 ] || { echo "mode 2-9" >&2; exit 2; }
+      echo "$4" > "${out}_enable"
+    fi
+    ;;
   autofanctrl)
     exec /usr/bin/framework_tool --autofanctrl
     ;;
