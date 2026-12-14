@@ -3,12 +3,15 @@ import qs.Commons
 import qs.Ui
 
 // Every panel section is a Section, so every section collapses and the panel
-// remembers it. Header controls go in `trailing`, at the right edge.
+// remembers it. It shows only on its `tab`; set `shown`, never `visible`.
+// Header controls go in `trailing`, at the right edge.
 Column {
   id: sec
 
   required property var panel
   required property string key
+  required property string tab
+  property bool shown: true
   property string title: ""
   property string help: ""
   property bool defaultOpen: true
@@ -18,6 +21,7 @@ Column {
   property alias trailing: trail.data
   property alias bodySpacing: body.spacing
 
+  visible: shown && panel.tab === tab
   width: parent ? parent.width : implicitWidth
   spacing: Style.space(6)
 

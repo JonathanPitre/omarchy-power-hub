@@ -8,8 +8,12 @@ A battery, power and sleep panel for the Omarchy bar, built for Framework laptop
 The popup the bar's battery icon opens.
 _Avoid_: popup, window, menu
 
+**Tab**:
+One family of settings in the **Panel**, picked from the bar under the battery summary. Each **Section** belongs to exactly one.
+_Avoid_: page, category, menu
+
 **Section**:
-A titled group of related controls in the **Panel** that folds and unfolds on its title, and stays as the user left it.
+A titled group of related controls on a **Tab** that folds and unfolds on its title, and stays as the user left it.
 _Avoid_: card, block, group
 
 **Travel mode**:

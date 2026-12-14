@@ -63,6 +63,12 @@ Panel {
   Timer { id: settleTimer; interval: 30000; onTriggered: root.estimating = false }
   readonly property var tweaks: service.tweaks
   readonly property var sleepData: service.sleep
+  readonly property string tab: Model.TABS.some(function(t) { return t.key === setting("tab", "") }) ? setting("tab", "") : Model.TABS[0].key
+  function showTab(key) {
+    if (key !== tab) saveSetting("tab", key)
+    flick.contentY = 0
+  }
+
   // Open or closed per Section key; a key never toggled keeps its Section's default.
   readonly property var sectionsOpen: setting("sections", ({}))
   function sectionOpen(key, fallback) { return typeof sectionsOpen[key] === "boolean" ? sectionsOpen[key] : fallback }
@@ -114,8 +120,12 @@ Panel {
   }
 
   function focusEnergy(which) {
+    showTab(which === "boost" ? "battery" : "tweaks")
     var item = planSection.focusEnergy(which)
-    if (!item) return
+    // The tab's Column lays out on the next frame, so scroll after it.
+    if (item) Qt.callLater(scrollTo, item)
+  }
+  function scrollTo(item) {
     var point = item.mapToItem(contentColumn, 0, 0)
     if (point.y < flick.contentY) flick.contentY = point.y
     else if (point.y + item.height > flick.contentY + flick.height)
@@ -232,7 +242,8 @@ Panel {
           flick.contentY + dy * Style.space(48)))
       }
       onTextKey: function(t) {
-        if (t === "r" || t === "R") service.refresh()
+        if (t >= "1" && t <= String(Model.TABS.length)) root.showTab(Model.TABS[Number(t) - 1].key)
+        else if (t === "r" || t === "R") service.refresh()
         else if (t === "t" || t === "T") root.focusEnergy("travel")
         else if (t === "d" || t === "D") root.focusEnergy("quickDim")
         else if (t === "b" || t === "B") root.focusEnergy("boost")
@@ -430,11 +441,75 @@ Panel {
             StatTile { label: "Charge cycles"; value: root.b.cycles ? String(root.b.cycles) : "—" }
           }
 
+          // ---------- Tabs ----------
+          Rectangle {
+            width: parent.width
+            implicitHeight: tabRow.implicitHeight
+            radius: Style.cornerRadius
+            color: "transparent"
+            border.width: 1
+            border.color: root.faint
+            clip: true
+            Row {
+              id: tabRow
+              width: parent.width
+              Repeater {
+                id: tabRepeater
+                model: Model.TABS
+                Rectangle {
+                  required property var modelData
+                  required property int index
+                  readonly property bool active: root.tab === modelData.key
+                  readonly property color ink: active ? Commons.Color.accent : tabMouse.containsMouse ? root.fg : root.dim
+                  width: tabRow.width / tabRepeater.count
+                  implicitHeight: tabCol.implicitHeight + Style.space(12)
+                  color: active ? Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.04) : "transparent"
+                  Rectangle {
+                    visible: index > 0
+                    width: 1
+                    height: parent.height
+                    color: root.faint
+                  }
+                  Column {
+                    id: tabCol
+                    anchors.centerIn: parent
+                    spacing: Style.space(2)
+                    Text {
+                      anchors.horizontalCenter: parent.horizontalCenter
+                      text: modelData.icon
+                      color: parent.parent.ink
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.body + 2
+                    }
+                    Text {
+                      anchors.horizontalCenter: parent.horizontalCenter
+                      text: modelData.label
+                      color: parent.parent.ink
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      font.bold: parent.parent.active
+                    }
+                  }
+                  MouseArea {
+                    id: tabMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.PageTab
+                    Accessible.name: modelData.label
+                    onClicked: root.showTab(modelData.key)
+                  }
+                }
+              }
+            }
+          }
+
           Section {
             panel: root
             key: "history"
+            tab: "battery"
             title: "BATTERY HISTORY"
-            visible: root.usage.measured > 0 || service.rapl.available
+            shown: root.usage.measured > 0 || service.rapl.available
             trailing: Text {
               text: service.rapl.available ? Model.raplLabel(service.rapl) : ""
               color: root.dim
@@ -540,8 +615,8 @@ Panel {
           Section {
             panel: root
             key: "sleep"
+            tab: "sleep"
             title: "SLEEP"
-            separator: true
             spacing: Style.space(8)
 
             // Not installed yet — slim opt-in row, no TLP dependency.
@@ -610,10 +685,11 @@ Panel {
           Section {
             panel: root
             key: "resume"
+            tab: "sleep"
             title: "ON RESUME"
             defaultOpen: false
             separator: true
-            visible: !!root.resumeData
+            shown: !!root.resumeData
             spacing: Style.space(10)
             bodySpacing: Style.space(4)
             trailing: Text {
@@ -804,12 +880,13 @@ Panel {
           Section {
             panel: root
             key: "tweaks"
+            tab: "tweaks"
             title: "POWER TWEAKS"
             separator: true
             spacing: Style.space(10)
 
             Repeater {
-              model: Model.TWEAK_INFO.filter(function(t) { return !t.framework })
+              model: Model.TWEAK_INFO
 
               TweakRow {
                 required property var modelData
@@ -837,25 +914,13 @@ Panel {
 
           Section {
             panel: root
-            key: "framework"
-            title: "FRAMEWORK"
+            key: "lighting"
+            tab: "tweaks"
+            separator: true
+            title: "LIGHTING"
+            help: "Power button light on Framework laptops, keyboard light on the Framework Laptop 16. Lights this laptop lacks stay hidden."
+            shown: root.tweaks.keyboardAvailable === true || root.tweaks.powerButtonAvailable === true
             spacing: Style.space(10)
-
-            Repeater {
-              model: Model.TWEAK_INFO.filter(function(t) { return t.framework })
-
-              TweakRow {
-                required property var modelData
-                enabled: root.tweaks[modelData.key + "Available"] === true
-                width: parent.width
-                tweakKey: modelData.key
-                title: modelData.title
-                help: modelData.help
-                on: root.tweaks[modelData.key] === true
-                pinnable: !modelData.setting
-                onSetOn: function(next) { service.act(tweakKey, next ? "on" : "off") }
-              }
-            }
 
             Item {
               id: keyboardRow
@@ -931,8 +996,7 @@ Panel {
               readonly property var labels: ["Auto", "High", "Medium", "Low", "Ultra Low"]
               width: parent.width
               implicitHeight: Style.space(34)
-              enabled: root.tweaks.powerButtonAvailable === true
-              opacity: enabled ? 1 : 0.35
+              visible: root.tweaks.powerButtonAvailable === true
 
               Text {
                 anchors.left: parent.left
@@ -986,7 +1050,7 @@ Panel {
           // ---------- Footer ----------
           Text {
             width: parent.width
-            text: "R refresh · T travel · D dim · B boost · J/K scroll · Esc close"
+            text: "1–" + Model.TABS.length + " tabs · R refresh · T travel · D dim · B boost · J/K scroll · Esc close"
             wrapMode: Text.WordWrap
             color: root.dim
             font.family: root.fontFamily
