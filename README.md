@@ -18,8 +18,10 @@ are supported where they expose the required Linux controls. See
 
 - **Battery status:** charge level, charging state, estimated time remaining,
   live power draw, battery health, charge cycles, and design capacity.
-- **Tabs:** Battery, Power, Sleep and Tweaks split the settings, and keys 1 to
-  4 switch between them. Every section folds on its title.
+- **Tabs:** Battery, Power, Sleep, Fans and Tweaks split the settings, and
+  number keys switch between them. Every section folds on its title.
+- **Fans:** each fan's speed and the CPU temperature, on any machine whose fans
+  report their speed to Linux. The tab hides when none do.
 - **Battery history:** 24-hour chart with one column per hour,
   time plugged in, screen-on time, and battery used. It reads the tallies
   Omarchy 4.6 saves at least hourly and hides on older versions.

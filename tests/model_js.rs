@@ -328,3 +328,9 @@ fn wake_action_blanks_non_input_relights_and_wakes_real_user_returns() {
         "unlockWithInput": "wake"
     }));
 }
+
+#[test]
+fn fans_tab_only_with_a_fan() {
+    expect(r#"console.log(JSON.stringify([tabsFor({rpm: []}), tabsFor(undefined), tabsFor({rpm: [0]})].map(t => t.map(x => x.key).join())))"#,
+        json!(["battery,power,sleep,tweaks", "battery,power,sleep,tweaks", "battery,power,sleep,fans,tweaks"]));
+}

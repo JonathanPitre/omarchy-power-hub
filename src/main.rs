@@ -4,6 +4,7 @@ mod config;
 mod data;
 mod display;
 mod exec;
+mod fans;
 mod hypr;
 mod idle;
 mod kblight;
