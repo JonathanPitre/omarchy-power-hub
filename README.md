@@ -24,7 +24,9 @@ are supported where they expose the required Linux controls. See
   report their speed to Linux. The tab hides when none do. On Framework
   laptops with `framework_tool`, Manual holds the fans at 10 to 100% until
   Auto or a reboot. Sleep hands them back to the firmware and wake restores
-  the setting.
+  the setting. Quiet and Silent curves let the CPU run 6 or 12 °C warmer
+  before the fans start and before they reach full speed. Login sets the
+  curve again after a power-off.
 - **Battery history:** 24-hour chart with one column per hour,
   time plugged in, screen-on time, and battery used. It reads the tallies
   Omarchy 4.6 saves at least hourly and hides on older versions.

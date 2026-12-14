@@ -453,3 +453,11 @@ fn fan_duty_takes_only_10_to_100() {
         assert_eq!(s.run(args).status.code(), Some(2), "{args:?}");
     }
 }
+
+#[test]
+fn thermalset_moves_only_the_fan_ramp() {
+    let s = Sandbox::new("curve");
+    for args in [["thermalset", "0", "80", "-1", "-1", "40", "60"].as_slice(), &["thermalset", "0", "-1", "-1", "-1", "0", "60"], &["thermalset", "0", "-1", "-1", "-1", "40", "101"], &["thermalset", "x", "-1", "-1", "-1", "40", "60"], &["thermalset", "0", "-1", "-1", "-1", "40"], &["thermalget", "x"]] {
+        assert_eq!(s.run(args).status.code(), Some(2), "{args:?}");
+    }
+}

@@ -846,16 +846,16 @@ mod data_parity {
     fn test_fans_skip_the_acpi_copy_unless_alone() {
         let s = Sandbox::new();
         let fans = || j(&s.rust(&["data"]))["fans"].clone();
-        assert_eq!(fans(), json!({"rpm": [], "cpuTemp": null, "control": false, "duty": null}));
+        assert_eq!(fans(), json!({"rpm": [], "cpuTemp": null, "control": false, "duty": null, "curve": "stock"}));
         s.write("/sys/class/hwmon/hwmon1/name", "acpi_fan\n");
         s.write("/sys/class/hwmon/hwmon1/fan1_input", "3100\n");
-        assert_eq!(fans(), json!({"rpm": [3100], "cpuTemp": null, "control": false, "duty": null}));
+        assert_eq!(fans(), json!({"rpm": [3100], "cpuTemp": null, "control": false, "duty": null, "curve": "stock"}));
         s.write("/sys/class/hwmon/hwmon10/name", "cros_ec\n");
         s.write("/sys/class/hwmon/hwmon10/fan1_input", "3120\n");
         s.write("/sys/class/hwmon/hwmon10/fan2_input", "0\n");
         s.write("/sys/class/hwmon/hwmon7/name", "k10temp\n");
         s.write("/sys/class/hwmon/hwmon7/temp1_input", "61875\n");
-        assert_eq!(fans(), json!({"rpm": [3120, 0], "cpuTemp": 62, "control": false, "duty": null}));
+        assert_eq!(fans(), json!({"rpm": [3120, 0], "cpuTemp": 62, "control": false, "duty": null, "curve": "stock"}));
     }
 
     #[test]

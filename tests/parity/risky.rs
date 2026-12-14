@@ -1126,4 +1126,24 @@ mod fans {
         assert_eq!((&d["fans"]["control"], &d["fans"]["duty"]), (&json!(false), &json!(null)));
         assert!(fan_calls(&s).is_empty());
     }
+
+    const THERMALGET: &str = "sensor  warn  high  halt   fan_off fan_max   name\n 0      -    90    95     40      60       F75303_Local\n 1      -    -     -      45      70       APU\n 2      -    55    60     -       -        Battery\n(all temps in degrees Celsius)\n";
+
+    #[test]
+    fn curve_shifts_only_the_fan_ramp_from_the_stock_one() {
+        let s = Sandbox::new();
+        s.framework(true);
+        s.stub("framework_tool", "--thermalget", 0, THERMALGET);
+        s.stub("framework_tool", "--thermalset", 0, THERMALGET);
+        let step = |curve: &str| (j(&s.rust(&["action", "fan-curve", curve]))["fans"]["curve"].clone(), fan_calls(&s));
+        let quiet = ["framework_tool --thermalget", "framework_tool --thermalset 0 -1 -1 -1 46 66", "framework_tool --thermalset 1 -1 -1 -1 51 76"];
+        assert_eq!(step("quiet"), (json!("quiet"), quiet.iter().map(|c| c.to_string()).collect()));
+        assert!(read(&s, UNIT_FILE).contains("power-hub apply-tweaks"), "login sets it again");
+        let silent = ["framework_tool --thermalset 0 -1 -1 -1 52 72", "framework_tool --thermalset 1 -1 -1 -1 57 82"];
+        assert_eq!(step("silent"), (json!("silent"), silent.iter().map(|c| c.to_string()).collect()), "from stock, not from quiet");
+        s.rust(&["apply-tweaks"]);
+        assert_eq!(fan_calls(&s), silent);
+        assert_eq!(step("stock").1, ["framework_tool --thermalset 0 -1 -1 -1 40 60", "framework_tool --thermalset 1 -1 -1 -1 45 70"]);
+        assert_eq!(step("loud"), (json!("stock"), vec![]));
+    }
 }
