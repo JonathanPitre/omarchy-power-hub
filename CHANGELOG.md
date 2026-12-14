@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Added
+
+- A Fans tab shows each fan's speed and the CPU temperature. It appears on any machine whose fans report their speed to Linux, such as Framework laptops.
+
 ### Changed
 
 - Tabs above Battery history split the panel into Battery, Power, Sleep and Tweaks. Keys 1 to 4 pick a tab, and the panel reopens on the last one. Travel mode moves to Tweaks.

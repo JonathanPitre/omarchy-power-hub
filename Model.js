@@ -197,8 +197,14 @@ var TABS = [
   { key: "battery", label: "Battery", icon: "󰁹" },
   { key: "power", label: "Power", icon: "󰚥" },
   { key: "sleep", label: "Sleep", icon: "󰒲" },
+  { key: "fans", label: "Fans", icon: "󰈐" },
   { key: "tweaks", label: "Tweaks", icon: "󰒓" }
 ];
+
+// The tabs this machine has: Fans only when a fan reports its speed.
+function tabsFor(fans) {
+  return TABS.filter(function(t) { return t.key !== "fans" || (fans && fans.rpm && fans.rpm.length > 0) });
+}
 
 var IDLE_STOPS = [0, 60, 120, 180, 300, 600, 900, 1200, 1800];
 var HIBERNATE_STOPS = [

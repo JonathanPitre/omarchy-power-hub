@@ -251,5 +251,6 @@ pub fn collect() -> Value {
         "tweaks": tweaks(),
         "sleep": sleep(),
         "resume": crate::resume::status(),
+        "fans": crate::fans::status(),
     })
 }

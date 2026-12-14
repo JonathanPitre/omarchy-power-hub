@@ -63,7 +63,8 @@ Panel {
   Timer { id: settleTimer; interval: 30000; onTriggered: root.estimating = false }
   readonly property var tweaks: service.tweaks
   readonly property var sleepData: service.sleep
-  readonly property string tab: Model.TABS.some(function(t) { return t.key === setting("tab", "") }) ? setting("tab", "") : Model.TABS[0].key
+  readonly property var tabs: Model.tabsFor(service.fans)
+  readonly property string tab: tabs.some(function(t) { return t.key === setting("tab", "") }) ? setting("tab", "") : tabs[0].key
   function showTab(key) {
     if (key !== tab) saveSetting("tab", key)
     flick.contentY = 0
@@ -242,7 +243,7 @@ Panel {
           flick.contentY + dy * Style.space(48)))
       }
       onTextKey: function(t) {
-        if (t >= "1" && t <= String(Model.TABS.length)) root.showTab(Model.TABS[Number(t) - 1].key)
+        if (t >= "1" && t <= String(root.tabs.length)) root.showTab(root.tabs[Number(t) - 1].key)
         else if (t === "r" || t === "R") service.refresh()
         else if (t === "t" || t === "T") root.focusEnergy("travel")
         else if (t === "d" || t === "D") root.focusEnergy("quickDim")
@@ -455,7 +456,7 @@ Panel {
               width: parent.width
               Repeater {
                 id: tabRepeater
-                model: Model.TABS
+                model: root.tabs
                 Rectangle {
                   required property var modelData
                   required property int index
@@ -876,6 +877,34 @@ Panel {
             }
           }
 
+          // ---------- Fans ----------
+          Section {
+            panel: root
+            key: "fans"
+            tab: "fans"
+            title: "FANS"
+            Grid {
+              width: parent.width
+              columns: 2
+              columnSpacing: Style.space(6)
+              rowSpacing: Style.space(6)
+              Repeater {
+                model: service.fans.rpm
+                StatTile {
+                  required property var modelData
+                  required property int index
+                  label: service.fans.rpm.length > 1 ? "Fan " + (index + 1) : "Fan"
+                  value: modelData > 0 ? modelData + " RPM" : "Off"
+                }
+              }
+              StatTile {
+                visible: service.fans.cpuTemp !== null
+                label: "CPU"
+                value: service.fans.cpuTemp + " °C"
+              }
+            }
+          }
+
           // ---------- Power tweaks ----------
           Section {
             panel: root
@@ -1050,7 +1079,7 @@ Panel {
           // ---------- Footer ----------
           Text {
             width: parent.width
-            text: "1–" + Model.TABS.length + " tabs · R refresh · T travel · D dim · B boost · J/K scroll · Esc close"
+            text: "1–" + root.tabs.length + " tabs · R refresh · T travel · D dim · B boost · J/K scroll · Esc close"
             wrapMode: Text.WordWrap
             color: root.dim
             font.family: root.fontFamily
