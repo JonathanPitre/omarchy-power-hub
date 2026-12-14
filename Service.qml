@@ -242,6 +242,18 @@ Item {
     onExited: sleepWatchRestart.start()
   }
   Timer { id: sleepWatchRestart; interval: 5000; onTriggered: sleepWatch.running = true }
+  // Airplane mode on battery starts Travel; ending it ends that Travel. One rfkill change emits a
+  // burst of events, so settle before reading every radio.
+  Process { id: airplaneProc; command: [root.hub, "airplane"]; onExited: root.refresh() }
+  Timer { id: airplaneSettle; interval: 1000; onTriggered: if (!airplaneProc.running) airplaneProc.running = true }
+  Process {
+    id: rfkillWatch
+    running: true
+    command: ["rfkill", "event"]
+    stdout: SplitParser { onRead: airplaneSettle.restart() }
+    onExited: rfkillWatchRestart.start()
+  }
+  Timer { id: rfkillWatchRestart; interval: 5000; onTriggered: rfkillWatch.running = true }
   onUnlockWatchedChanged: if (!unlockWatched) root.lockedAt = 0
   // Neither Hyprland nor the lock plugin exposes lock state to other plugins, so poll its IPC.
   Timer { interval: 5000; repeat: true; running: root.unlockWatched; onTriggered: if (!lockPoll.running) lockPoll.running = true }

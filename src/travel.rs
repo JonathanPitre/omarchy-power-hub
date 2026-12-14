@@ -429,6 +429,33 @@ fn cpu_failure(saved: &mut Value, path: &Path, cfg: &Value) -> String {
     restore_cpu(saved, path, true, cfg).unwrap_or_else(|e| format!("Could not save CPU restoration progress: {e}"))
 }
 
+/// Every radio blocked, by software or by switch.
+fn airplane_on() -> bool {
+    let blocked = |d: &Path| ["soft", "hard"].iter().any(|f| fs::read_to_string(d.join(f)).is_ok_and(|v| v.trim() == "1"));
+    let radios: Vec<_> = fs::read_dir(paths::root("/sys/class/rfkill")).into_iter().flatten().flatten().map(|e| e.path()).collect();
+    !radios.is_empty() && radios.iter().all(|d| blocked(d))
+}
+
+/// On each rfkill change: airplane mode on battery starts Travel, and ending it ends the Travel it
+/// started. The marker holds `travel` while airplane mode owns the session, empty when it does not.
+pub fn airplane() -> String {
+    let marker = paths::plugin_run_dir().join("airplane");
+    let (now, was) = (airplane_on(), fs::read_to_string(&marker).ok());
+    let result = match (now, was.as_deref()) {
+        (true, None) if power::on_battery() && !truthy(&travel_state()["on"]) => {
+            travel(true).inspect(|e| { let _ = fs::write(&marker, if e.is_empty() { "travel" } else { "" }); })
+        }
+        (true, None) => fs::write(&marker, "").map(|()| String::new()),
+        (false, Some(owner)) => {
+            let off = if owner == "travel" { travel(false) } else { Ok(String::new()) };
+            let _ = fs::remove_file(&marker);
+            off
+        }
+        _ => Ok(String::new()),
+    };
+    result.unwrap_or_else(|e| format!("Travel operation could not save its recovery state: {e}"))
+}
+
 /// `travel on|off` under the energy lock: the error to show, or an empty string.
 /// An Err is a state file that could not be written, which the caller words.
 pub fn travel(on: bool) -> io::Result<String> {

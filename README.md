@@ -121,7 +121,9 @@ saving. Without power-profiles-daemon, only display controls are changed.
 
 Travel mode enables Panel power saving and Reduce effects if they were off,
 then turns them back off when restoring. Plugging in turns Travel mode off;
-unplugging does not turn it back on. Wi-Fi, peripherals, and GPU mode are not
+unplugging does not turn it back on. Turning on airplane mode while on battery
+starts Travel mode, and turning airplane mode off ends it. Travel mode you
+started yourself stays on. Wi-Fi, peripherals, and GPU mode are not
 changed. If a display setting cannot be restored, the panel keeps the restore
 state and offers a retry.
 
