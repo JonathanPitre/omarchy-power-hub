@@ -63,8 +63,15 @@ Panel {
   Timer { id: settleTimer; interval: 30000; onTriggered: root.estimating = false }
   readonly property var tweaks: service.tweaks
   readonly property var sleepData: service.sleep
-  readonly property bool historyOpen: setting("historyOpen", true) === true
-  property bool resumeOpen: false
+  // Open or closed per Section key; a key never toggled keeps its Section's default.
+  readonly property var sectionsOpen: setting("sections", ({}))
+  function sectionOpen(key, fallback) { return typeof sectionsOpen[key] === "boolean" ? sectionsOpen[key] : fallback }
+  function toggleSection(key, fallback) {
+    var next = Object.assign({}, sectionsOpen)
+    next[key] = !sectionOpen(key, fallback)
+    saveSetting("sections", next)
+  }
+  function openSection(key, fallback) { if (!sectionOpen(key, fallback)) toggleSection(key, fallback) }
   property bool editingScript: false
   readonly property var resumeData: service.resume || null
   readonly property var resumeRows: resumeData ? Model.resumeRows(resumeData) : []
@@ -423,52 +430,24 @@ Panel {
             StatTile { label: "Charge cycles"; value: root.b.cycles ? String(root.b.cycles) : "—" }
           }
 
-          Column {
+          Section {
+            panel: root
+            key: "history"
+            title: "BATTERY HISTORY"
             visible: root.usage.measured > 0 || service.rapl.available
-            width: parent.width
-            spacing: Style.space(6)
-
-            Item {
-              width: parent.width
-              implicitHeight: usageTitle.implicitHeight
-              PanelSectionHeader {
-                id: usageTitle
-                text: "BATTERY HISTORY"
-                foreground: root.fg
-                fontFamily: root.fontFamily
-              }
-              Row {
-                anchors.right: parent.right
-                anchors.verticalCenter: usageTitle.verticalCenter
-                spacing: Style.space(6)
-                Text {
-                  text: service.rapl.available ? Model.raplLabel(service.rapl) : ""
-                  color: root.dim
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
-                  font.bold: true
-                }
-                Text {
-                  visible: root.usage.measured > 0
-                  text: root.historyOpen ? "▾" : "▸"
-                  color: root.dim
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.caption
-                }
-              }
-              MouseArea {
-                enabled: root.usage.measured > 0
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.saveSetting("historyOpen", !root.historyOpen)
-              }
+            trailing: Text {
+              text: service.rapl.available ? Model.raplLabel(service.rapl) : ""
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              font.bold: true
             }
 
             // One column per hour, oldest first: the level (dimmed where it only bridges two
             // readings) over a strip for the part of the hour on external power.
             Item {
               id: usageChart
-              visible: root.historyOpen && root.usage.measured > 0
+              visible: root.usage.measured > 0
               width: parent.width
               implicitHeight: levelHeight + Style.space(3) + stripHeight
               readonly property real slot: width / 24
@@ -547,6 +526,7 @@ Panel {
 
           PlanSection {
             id: planSection
+            panel: root
             width: parent.width
             opened: root.opened
             pollMs: service.pollInterval
@@ -557,12 +537,12 @@ Panel {
           }
 
           // ---------- Sleep-drain tracking ----------
-          Column {
-            width: parent.width
+          Section {
+            panel: root
+            key: "sleep"
+            title: "SLEEP"
+            separator: true
             spacing: Style.space(8)
-
-            PanelSeparator { foreground: root.fg }
-            PanelSectionHeader { text: "SLEEP"; foreground: root.fg; fontFamily: root.fontFamily }
 
             // Not installed yet — slim opt-in row, no TLP dependency.
             Item {
@@ -627,232 +607,206 @@ Panel {
           }
 
           // ---------- On resume ----------
-          Column {
+          Section {
+            panel: root
+            key: "resume"
+            title: "ON RESUME"
+            defaultOpen: false
+            separator: true
             visible: !!root.resumeData
-            width: parent.width
             spacing: Style.space(10)
-
-            PanelSeparator { foreground: root.fg }
-            Item {
-              width: parent.width
-              implicitHeight: resumeTitle.implicitHeight
-              PanelSectionHeader { id: resumeTitle; text: "ON RESUME"; foreground: root.fg; fontFamily: root.fontFamily }
-              Text {
-                anchors.right: resumeChev.left
-                anchors.rightMargin: Style.space(6)
-                anchors.verticalCenter: resumeTitle.verticalCenter
-                text: Model.resumeSummary(root.resumeData)
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-                font.bold: true
-              }
-              Text {
-                id: resumeChev
-                anchors.right: parent.right
-                anchors.verticalCenter: resumeTitle.verticalCenter
-                text: root.resumeOpen ? "▾" : "▸"
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-              }
-              MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.resumeOpen = !root.resumeOpen
-              }
+            bodySpacing: Style.space(4)
+            trailing: Text {
+              text: Model.resumeSummary(root.resumeData)
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              font.bold: true
             }
 
-            Column {
-              visible: root.resumeOpen
-              width: parent.width
-              spacing: Style.space(4)
+            // Indexed, not modelData, so a poll updates the rows in place and never rebuilds the script field mid-edit.
+            Repeater {
+              model: root.resumeRows.length
 
-              // Indexed, not modelData, so a poll updates the rows in place and never rebuilds the script field mid-edit.
-              Repeater {
-                model: root.resumeRows.length
+              Column {
+                id: rr
+                required property int index
+                readonly property var m: root.resumeRows[index]
+                visible: m.visible
+                width: parent.width
+                spacing: Style.space(4)
 
-                Column {
-                  id: rr
-                  required property int index
-                  readonly property var m: root.resumeRows[index]
-                  visible: m.visible
+                Text {
+                  visible: rr.m.first
+                  topPadding: Style.space(6)
+                  text: rr.m.group
+                  color: root.dim
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.caption
+                  font.bold: true
+                  font.letterSpacing: 1
+                }
+
+                Item {
                   width: parent.width
-                  spacing: Style.space(4)
+                  implicitHeight: Style.space(34)
 
                   Text {
-                    visible: rr.m.first
-                    topPadding: Style.space(6)
-                    text: rr.m.group
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: rr.m.kind !== "text"
+                    opacity: rr.m.enabled ? 1 : 0.35
+                    text: rr.m.title
+                    color: root.fg
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.body
+                    font.bold: true
+                  }
+                  TextField {
+                    id: scriptField
+                    visible: rr.m.kind === "text"
+                    enabled: rr.m.enabled
+                    opacity: enabled ? 1 : 0.35
+                    anchors.fill: parent
+                    placeholderText: rr.m.title
+                    color: root.fg
+                    placeholderTextColor: root.dim
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.body
+                    background: Rectangle { color: "transparent"; border.width: 1; border.color: root.faint }
+                    Binding on text { value: rr.m.value; when: !scriptField.activeFocus }
+                    onActiveFocusChanged: root.editingScript = activeFocus
+                    Keys.onEscapePressed: function(event) { keyCatcher.forceActiveFocus(); event.accepted = true }
+                    Component.onDestruction: root.editingScript = false
+                    onEditingFinished: if (text !== rr.m.value) service.act("resume", "script", text)
+                  }
+                  Text {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: rr.m.locked
+                    opacity: rr.m.enabled ? 1 : 0.35
+                    text: "Included in Omarchy update"
                     color: root.dim
                     font.family: root.fontFamily
-                    font.pixelSize: Style.font.caption
-                    font.bold: true
-                    font.letterSpacing: 1
+                    font.pixelSize: Style.font.bodySmall
                   }
-
-                  Item {
-                    width: parent.width
-                    implicitHeight: Style.space(34)
-
+                  AccentSwitch {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: rr.m.kind === "switch" && !rr.m.locked
+                    enabled: rr.m.enabled
+                    checked: rr.m.value === true
+                    foreground: root.fg
+                    accent: Commons.Color.accent
+                    onToggled: {
+                      if (rr.m.group === "WHEN") service.act("resume", "triggers", Model.resumeTriggers(root.resumeData, rr.m.key, !rr.m.value))
+                      else service.act("resume", rr.m.key, rr.m.value ? "off" : "on")
+                    }
+                  }
+                  Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: rr.m.kind === "spin"
+                    enabled: rr.m.enabled
+                    spacing: Style.space(8)
+                    AccentButton {
+                      width: Style.space(26)
+                      height: Style.space(26)
+                      text: "−"
+                      bordered: true
+                      foreground: root.fg
+                      fontFamily: root.fontFamily
+                      onClicked: service.act("resume", rr.m.key, String(Model.resumeStep(rr.m, -1)))
+                    }
                     Text {
-                      anchors.left: parent.left
+                      width: Style.space(64)
                       anchors.verticalCenter: parent.verticalCenter
-                      visible: rr.m.kind !== "text"
+                      horizontalAlignment: Text.AlignHCenter
+                      text: rr.m.value + " " + rr.m.unit
                       opacity: rr.m.enabled ? 1 : 0.35
-                      text: rr.m.title
                       color: root.fg
                       font.family: root.fontFamily
                       font.pixelSize: Style.font.body
                       font.bold: true
                     }
-                    TextField {
-                      id: scriptField
-                      visible: rr.m.kind === "text"
-                      enabled: rr.m.enabled
-                      opacity: enabled ? 1 : 0.35
-                      anchors.fill: parent
-                      placeholderText: rr.m.title
-                      color: root.fg
-                      placeholderTextColor: root.dim
-                      font.family: root.fontFamily
-                      font.pixelSize: Style.font.body
-                      background: Rectangle { color: "transparent"; border.width: 1; border.color: root.faint }
-                      Binding on text { value: rr.m.value; when: !scriptField.activeFocus }
-                      onActiveFocusChanged: root.editingScript = activeFocus
-                      Keys.onEscapePressed: function(event) { keyCatcher.forceActiveFocus(); event.accepted = true }
-                      Component.onDestruction: root.editingScript = false
-                      onEditingFinished: if (text !== rr.m.value) service.act("resume", "script", text)
-                    }
-                    Text {
-                      anchors.right: parent.right
-                      anchors.verticalCenter: parent.verticalCenter
-                      visible: rr.m.locked
-                      opacity: rr.m.enabled ? 1 : 0.35
-                      text: "Included in Omarchy update"
-                      color: root.dim
-                      font.family: root.fontFamily
-                      font.pixelSize: Style.font.bodySmall
-                    }
-                    AccentSwitch {
-                      anchors.right: parent.right
-                      anchors.verticalCenter: parent.verticalCenter
-                      visible: rr.m.kind === "switch" && !rr.m.locked
-                      enabled: rr.m.enabled
-                      checked: rr.m.value === true
+                    AccentButton {
+                      width: Style.space(26)
+                      height: Style.space(26)
+                      text: "+"
+                      bordered: true
                       foreground: root.fg
-                      accent: Commons.Color.accent
-                      onToggled: {
-                        if (rr.m.group === "WHEN") service.act("resume", "triggers", Model.resumeTriggers(root.resumeData, rr.m.key, !rr.m.value))
-                        else service.act("resume", rr.m.key, rr.m.value ? "off" : "on")
-                      }
+                      fontFamily: root.fontFamily
+                      onClicked: service.act("resume", rr.m.key, String(Model.resumeStep(rr.m, 1)))
                     }
-                    Row {
-                      anchors.right: parent.right
-                      anchors.verticalCenter: parent.verticalCenter
-                      visible: rr.m.kind === "spin"
-                      enabled: rr.m.enabled
-                      spacing: Style.space(8)
-                      AccentButton {
-                        width: Style.space(26)
+                  }
+                  Row {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: rr.m.kind === "seg"
+                    enabled: rr.m.enabled
+                    opacity: enabled ? 1 : 0.35
+
+                    Repeater {
+                      model: [["off", "Off"], ["update", "Update"], ["restart", "+ Restart"]]
+
+                      Rectangle {
+                        required property var modelData
+                        readonly property bool current: modelData[0] === rr.m.value
+                        width: segLabel.implicitWidth + Style.space(20)
                         height: Style.space(26)
-                        text: "−"
-                        bordered: true
-                        foreground: root.fg
-                        fontFamily: root.fontFamily
-                        onClicked: service.act("resume", rr.m.key, String(Model.resumeStep(rr.m, -1)))
-                      }
-                      Text {
-                        width: Style.space(64)
-                        anchors.verticalCenter: parent.verticalCenter
-                        horizontalAlignment: Text.AlignHCenter
-                        text: rr.m.value + " " + rr.m.unit
-                        opacity: rr.m.enabled ? 1 : 0.35
-                        color: root.fg
-                        font.family: root.fontFamily
-                        font.pixelSize: Style.font.body
-                        font.bold: true
-                      }
-                      AccentButton {
-                        width: Style.space(26)
-                        height: Style.space(26)
-                        text: "+"
-                        bordered: true
-                        foreground: root.fg
-                        fontFamily: root.fontFamily
-                        onClicked: service.act("resume", rr.m.key, String(Model.resumeStep(rr.m, 1)))
-                      }
-                    }
-                    Row {
-                      anchors.right: parent.right
-                      anchors.verticalCenter: parent.verticalCenter
-                      visible: rr.m.kind === "seg"
-                      enabled: rr.m.enabled
-                      opacity: enabled ? 1 : 0.35
+                        color: current ? Commons.Color.accent : segMouse.containsMouse ? root.faint : "transparent"
+                        border.width: 1
+                        border.color: root.faint
 
-                      Repeater {
-                        model: [["off", "Off"], ["update", "Update"], ["restart", "+ Restart"]]
-
-                        Rectangle {
-                          required property var modelData
-                          readonly property bool current: modelData[0] === rr.m.value
-                          width: segLabel.implicitWidth + Style.space(20)
-                          height: Style.space(26)
-                          color: current ? Commons.Color.accent : segMouse.containsMouse ? root.faint : "transparent"
-                          border.width: 1
-                          border.color: root.faint
-
-                          Text {
-                            id: segLabel
-                            anchors.centerIn: parent
-                            text: parent.modelData[1]
-                            color: parent.current ? Qt.darker(Commons.Color.accent, 4) : root.dim
-                            font.family: root.fontFamily
-                            font.pixelSize: Style.font.caption
-                            font.bold: parent.current
-                          }
-                          MouseArea {
-                            id: segMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: service.act("resume", "t3code", parent.modelData[0])
-                          }
+                        Text {
+                          id: segLabel
+                          anchors.centerIn: parent
+                          text: parent.modelData[1]
+                          color: parent.current ? Qt.darker(Commons.Color.accent, 4) : root.dim
+                          font.family: root.fontFamily
+                          font.pixelSize: Style.font.caption
+                          font.bold: parent.current
+                        }
+                        MouseArea {
+                          id: segMouse
+                          anchors.fill: parent
+                          hoverEnabled: true
+                          cursorShape: Qt.PointingHandCursor
+                          onClicked: service.act("resume", "t3code", parent.modelData[0])
                         }
                       }
                     }
                   }
                 }
               }
+            }
 
-              AccentButton {
-                text: "Run now"
-                bordered: true
-                foreground: root.fg
-                fontFamily: root.fontFamily
-                fontSize: Style.font.bodySmall
-                onClicked: service.act("resume-now")
-              }
-              Text {
-                visible: text !== ""
-                width: parent.width
-                text: Model.resumeLast(root.resumeData)
-                color: root.dim
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.caption
-                wrapMode: Text.WrapAnywhere
-              }
+            AccentButton {
+              text: "Run now"
+              bordered: true
+              foreground: root.fg
+              fontFamily: root.fontFamily
+              fontSize: Style.font.bodySmall
+              onClicked: service.act("resume-now")
+            }
+            Text {
+              visible: text !== ""
+              width: parent.width
+              text: Model.resumeLast(root.resumeData)
+              color: root.dim
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
+              wrapMode: Text.WrapAnywhere
             }
           }
 
           // ---------- Power tweaks ----------
-          Column {
-            visible: true
-            width: parent.width
+          Section {
+            panel: root
+            key: "tweaks"
+            title: "POWER TWEAKS"
+            separator: true
             spacing: Style.space(10)
-
-            PanelSeparator { foreground: root.fg }
-            PanelSectionHeader { text: "POWER TWEAKS"; foreground: root.fg; fontFamily: root.fontFamily }
 
             Repeater {
               model: Model.TWEAK_INFO.filter(function(t) { return !t.framework })
@@ -879,14 +833,13 @@ Panel {
               }
             }
 
-            Text {
-              text: "FRAMEWORK"
-              color: root.dim
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-              font.bold: true
-              font.letterSpacing: 1
-            }
+          }
+
+          Section {
+            panel: root
+            key: "framework"
+            title: "FRAMEWORK"
+            spacing: Style.space(10)
 
             Repeater {
               model: Model.TWEAK_INFO.filter(function(t) { return t.framework })

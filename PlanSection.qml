@@ -27,6 +27,7 @@ Column {
   readonly property color themeAccent: Commons.Color.accent
   onThemeAccentChanged: themeColorsFile.reload()
   property string fontFamily: Style.font.family
+  required property var panel
   property var state: ({})
   property bool opened: false
   property int pollMs: 5000
@@ -96,6 +97,7 @@ Column {
   }
 
   function focusEnergy(which) {
+    root.panel.openSection(which === "boost" ? "charge" : "travel", true)
     var item = which === "travel" ? energyTravelButton
       : which === "quickDim" ? energyDimButton
       : which === "boost" && chargeRow.visible && chargeRow.ready ? boostButton : null
@@ -176,23 +178,13 @@ Column {
 
   Component.onCompleted: root.reload()
 
-  PanelSeparator { foreground: root.fg }
-
-  Item {
-    width: parent.width
-    implicitHeight: idleHeader.implicitHeight
-
-    PanelSectionHeader {
-      id: idleHeader
-      anchors.left: parent.left
-      anchors.verticalCenter: parent.verticalCenter
-      text: "POWER & BATTERY"
-      foreground: root.fg
-      fontFamily: root.fontFamily
-    }
-    Row {
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
+  Section {
+    panel: root.panel
+    key: "plan"
+    title: "POWER & BATTERY"
+    separator: true
+    spacing: Style.space(10)
+    trailing: Row {
       spacing: root.colGap
       Repeater {
         model: root.sides
@@ -220,104 +212,82 @@ Column {
         }
       }
     }
-  }
 
-  Repeater {
-    model: [
-      { key: "profile", label: "Power mode" },
-      { key: "screensaver", label: "Screen saver", stops: Model.IDLE_STOPS },
-      { key: "displaysOff", label: "Displays off", stops: Model.IDLE_STOPS },
-      { key: "lock", label: "Auto-lock", stops: Model.IDLE_STOPS },
-      { key: "sleep", label: "Sleep after", stops: Model.HIBERNATE_STOPS },
-      { key: "hibernateAfter", label: "Hibernate after", stops: Model.HIBERNATE_STOPS },
-      { key: "lid", label: "When lid closes" }
-    ]
-    delegate: Item {
-      id: idleRow
-      required property var modelData
-      width: root.width
-      implicitHeight: Style.spacing.controlHeight
+    Repeater {
+      model: [
+        { key: "profile", label: "Power mode" },
+        { key: "screensaver", label: "Screen saver", stops: Model.IDLE_STOPS },
+        { key: "displaysOff", label: "Displays off", stops: Model.IDLE_STOPS },
+        { key: "lock", label: "Auto-lock", stops: Model.IDLE_STOPS },
+        { key: "sleep", label: "Sleep after", stops: Model.HIBERNATE_STOPS },
+        { key: "hibernateAfter", label: "Hibernate after", stops: Model.HIBERNATE_STOPS },
+        { key: "lid", label: "When lid closes" }
+      ]
+      delegate: Item {
+        id: idleRow
+        required property var modelData
+        width: root.width
+        implicitHeight: Style.spacing.controlHeight
 
-      Text {
-        anchors.left: parent.left
-        anchors.right: idleDrops.left
-        anchors.rightMargin: root.colGap
-        anchors.verticalCenter: parent.verticalCenter
-        text: idleRow.modelData.label
-        elide: Text.ElideRight
-        color: root.fg
-        font.family: root.fontFamily
-        font.pixelSize: Style.font.bodySmall
-      }
-      Row {
-        id: idleDrops
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: root.colGap
-        Repeater {
-          model: root.sides
-          delegate: Dropdown {
-            required property var modelData
-            readonly property var saved: root.sideCfg(modelData.side)[idleRow.modelData.key]
-            width: root.colWidth
-            showLabel: false
-            fontFamily: root.fontFamily
-            readonly property var displaysOff: root.sideCfg(modelData.side).displaysOff
-            options: idleRow.modelData.key === "profile" ? Model.PROFILE_OPTIONS
-              : idleRow.modelData.key === "lid" ? Model.LID_OPTIONS
-              : idleRow.modelData.key === "screensaver" ? Model.saverOptions(idleRow.modelData.stops, saved, displaysOff)
-              : Model.idleOptions(idleRow.modelData.stops, saved)
-            value: idleRow.modelData.key === "profile" ? String(saved || "balanced")
-              : idleRow.modelData.key === "lid" ? String(saved || "suspend")
-              : idleRow.modelData.key === "screensaver" ? String(Math.round(Model.effectiveSaver(saved, displaysOff)))
-              : String(Math.max(0, Math.round(Number(saved) || 0)))
-            onChanged: function(v) {
-              if (v !== String(saved)) root.call(["set", modelData.side, idleRow.modelData.key, v])
+        Text {
+          anchors.left: parent.left
+          anchors.right: idleDrops.left
+          anchors.rightMargin: root.colGap
+          anchors.verticalCenter: parent.verticalCenter
+          text: idleRow.modelData.label
+          elide: Text.ElideRight
+          color: root.fg
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.bodySmall
+        }
+        Row {
+          id: idleDrops
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          spacing: root.colGap
+          Repeater {
+            model: root.sides
+            delegate: Dropdown {
+              required property var modelData
+              readonly property var saved: root.sideCfg(modelData.side)[idleRow.modelData.key]
+              width: root.colWidth
+              showLabel: false
+              fontFamily: root.fontFamily
+              readonly property var displaysOff: root.sideCfg(modelData.side).displaysOff
+              options: idleRow.modelData.key === "profile" ? Model.PROFILE_OPTIONS
+                : idleRow.modelData.key === "lid" ? Model.LID_OPTIONS
+                : idleRow.modelData.key === "screensaver" ? Model.saverOptions(idleRow.modelData.stops, saved, displaysOff)
+                : Model.idleOptions(idleRow.modelData.stops, saved)
+              value: idleRow.modelData.key === "profile" ? String(saved || "balanced")
+                : idleRow.modelData.key === "lid" ? String(saved || "suspend")
+                : idleRow.modelData.key === "screensaver" ? String(Math.round(Model.effectiveSaver(saved, displaysOff)))
+                : String(Math.max(0, Math.round(Number(saved) || 0)))
+              onChanged: function(v) {
+                if (v !== String(saved)) root.call(["set", modelData.side, idleRow.modelData.key, v])
+              }
             }
           }
         }
       }
     }
-  }
 
-  Text {
-    width: parent.width
-    visible: !!(root.state.hibernate && root.state.hibernate.available === false)
-    text: (root.state.hibernate && root.state.hibernate.reason) || "Hibernate is unavailable"
-    color: root.dim
-    wrapMode: Text.WordWrap
-    font.family: root.fontFamily
-    font.pixelSize: Style.font.caption
-  }
-
-  Column {
-    width: parent.width
-    visible: !!(root.state.framework) || (root.state.charge || {}).kind === "upower"
-    spacing: Style.space(6)
-    Item {
+    Text {
       width: parent.width
-      implicitHeight: Math.max(chargeHeader.implicitHeight, chargeInfo.implicitHeight)
-      PanelSectionHeader {
-        id: chargeHeader
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        text: (root.state.charge || {}).kind === "upower" ? "BATTERY HEALTH" : "CHARGE LIMIT"
-        foreground: root.fg
-        fontFamily: root.fontFamily
-      }
-      PanelActionButton {
-        id: chargeInfo
-        visible: (root.state.charge || {}).kind === "framework"
-        anchors.left: chargeHeader.right
-        anchors.leftMargin: Style.space(6)
-        anchors.verticalCenter: parent.verticalCenter
-        iconText: ""
-        tooltipText: "80% for everyday use, 60% if mostly plugged in. Set the BIOS charge limit to match this value, and turn off Battery Extender, which can override it."
-        foreground: root.dim
-        hoverColor: root.fg
-        fontFamily: root.fontFamily
-      }
+      visible: !!(root.state.hibernate && root.state.hibernate.available === false)
+      text: (root.state.hibernate && root.state.hibernate.reason) || "Hibernate is unavailable"
+      color: root.dim
+      wrapMode: Text.WordWrap
+      font.family: root.fontFamily
+      font.pixelSize: Style.font.caption
     }
+  }
+
+  Section {
+    panel: root.panel
+    key: "charge"
+    title: (root.state.charge || {}).kind === "upower" ? "BATTERY HEALTH" : "CHARGE LIMIT"
+    help: (root.state.charge || {}).kind === "framework" ? "80% for everyday use, 60% if mostly plugged in. Set the BIOS charge limit to match this value, and turn off Battery Extender, which can override it." : ""
+    visible: !!(root.state.framework) || (root.state.charge || {}).kind === "upower"
     Item {
       readonly property var c: root.state.charge || ({})
       readonly property bool ready: !!c.tool && c.limit !== null && c.limit !== undefined
@@ -479,33 +449,6 @@ Column {
     || !!(((root.travelStatus.controls || {}).profile || {}).available)
   readonly property var quickDimStatus: root.state.quickDim || ({ on: false, available: false, error: "" })
 
-  component SectionHeader: Item {
-    id: sh
-    property string text: ""
-    property string help: ""
-    width: parent ? parent.width : implicitWidth
-    implicitHeight: Math.max(shLabel.implicitHeight, shInfo.implicitHeight)
-    PanelSectionHeader {
-      id: shLabel
-      anchors.left: parent.left
-      anchors.verticalCenter: parent.verticalCenter
-      text: sh.text
-      foreground: root.fg
-      fontFamily: root.fontFamily
-    }
-    PanelActionButton {
-      id: shInfo
-      anchors.left: shLabel.right
-      anchors.leftMargin: Style.space(6)
-      anchors.verticalCenter: parent.verticalCenter
-      iconText: ""
-      tooltipText: sh.help
-      foreground: root.dim
-      hoverColor: root.fg
-      fontFamily: root.fontFamily
-    }
-  }
-
   component ValueRow: Item {
     id: vr
     property string label: ""
@@ -557,13 +500,12 @@ Column {
 
   readonly property var travelControls: root.travelStatus.controls || ({})
 
-  Column {
-    width: parent.width
+  Section {
+    panel: root.panel
+    key: "travel"
+    title: "TRAVEL MODE"
+    help: "Work longer away from an outlet. Wi-Fi, peripherals and GPU mode stay unchanged. Turning it off restores your settings."
     spacing: Style.space(4)
-    SectionHeader {
-      text: "TRAVEL MODE"
-      help: "Work longer away from an outlet. Wi-Fi, peripherals and GPU mode stay unchanged. Turning it off restores your settings."
-    }
     ValueRow {
       label: "Max brightness"
       value: "40%"
@@ -672,11 +614,12 @@ Column {
     }
   }
 
-  Column {
-    width: parent.width
+  Section {
+    panel: root.panel
+    key: "gpu"
+    title: "GPU"
     visible: !!root.gpu.present
     spacing: Style.space(4)
-    PanelSectionHeader { text: "GPU"; foreground: root.fg; fontFamily: root.fontFamily }
     Text {
       width: parent.width
       color: root.dim
