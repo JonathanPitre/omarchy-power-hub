@@ -288,7 +288,7 @@ mod copy {
         for name in ["Panel.qml", "PlanSection.qml"] {
             has_none(&file(name), name, &["PanelSectionHeader", "historyOpen", "resumeOpen"]);
         }
-        has_all(&file("Section.qml"), "Section.qml", &["PanelSectionHeader", "panel.toggleSection(sec.key, sec.defaultOpen)"]);
+        has_all(&file("Section.qml"), "Section.qml", &["PanelSectionHeader", "panel.toggleSection(sec.key, sec.defaultOpen)", "required property string tab", "visible: shown && panel.tab === tab"]);
     }
 
     #[test]

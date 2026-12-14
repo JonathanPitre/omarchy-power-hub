@@ -181,8 +181,8 @@ Column {
   Section {
     panel: root.panel
     key: "plan"
+    tab: "power"
     title: "POWER & BATTERY"
-    separator: true
     spacing: Style.space(10)
     trailing: Row {
       spacing: root.colGap
@@ -285,9 +285,11 @@ Column {
   Section {
     panel: root.panel
     key: "charge"
+    tab: "battery"
+    separator: true
     title: (root.state.charge || {}).kind === "upower" ? "BATTERY HEALTH" : "CHARGE LIMIT"
     help: (root.state.charge || {}).kind === "framework" ? "80% for everyday use, 60% if mostly plugged in. Set the BIOS charge limit to match this value, and turn off Battery Extender, which can override it." : ""
-    visible: !!(root.state.framework) || (root.state.charge || {}).kind === "upower"
+    shown: !!(root.state.framework) || (root.state.charge || {}).kind === "upower"
     Item {
       readonly property var c: root.state.charge || ({})
       readonly property bool ready: !!c.tool && c.limit !== null && c.limit !== undefined
@@ -503,6 +505,7 @@ Column {
   Section {
     panel: root.panel
     key: "travel"
+    tab: "tweaks"
     title: "TRAVEL MODE"
     help: "Work longer away from an outlet. Wi-Fi, peripherals and GPU mode stay unchanged. Turning it off restores your settings."
     spacing: Style.space(4)
@@ -617,8 +620,10 @@ Column {
   Section {
     panel: root.panel
     key: "gpu"
+    tab: "power"
+    separator: true
     title: "GPU"
-    visible: !!root.gpu.present
+    shown: !!root.gpu.present
     spacing: Style.space(4)
     Text {
       width: parent.width

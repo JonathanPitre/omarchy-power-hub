@@ -192,6 +192,14 @@ function fmtSleepDuration(sec) {
   return s + "s";
 }
 
+// Panel tabs, left to right; keys 1 to N pick them.
+var TABS = [
+  { key: "battery", label: "Battery" },
+  { key: "power", label: "Power" },
+  { key: "sleep", label: "Sleep" },
+  { key: "tweaks", label: "Tweaks" }
+];
+
 var IDLE_STOPS = [0, 60, 120, 180, 300, 600, 900, 1200, 1800];
 var HIBERNATE_STOPS = [
   0, 60, 120, 180, 240, 300, 600, 900, 1200, 1500, 1800, 2700,
@@ -354,7 +362,7 @@ function sleepSummary(s) {
 }
 
 // Device-power-saving rows: what each toggle does, plus the tradeoff to weigh
-// before turning it on. `help` opens on the (i); `framework` rows sit in the Framework group.
+// before turning it on. `help` opens on the (i).
 var TWEAK_INFO = [
   {
     key: "wifi",

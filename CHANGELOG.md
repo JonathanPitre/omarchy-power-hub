@@ -9,6 +9,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
+- Tabs above Battery history split the panel into Battery, Power, Sleep and Tweaks. Keys 1 to 4 pick a tab, and the panel reopens on the last one. Travel mode moves to Tweaks.
+- The Framework section is now Lighting, under Tweaks. Keyboard and power button rows show only when the laptop has that light, instead of greying out.
 - Every panel section collapses. Click a section's title to fold it, and the panel remembers each one. On resume starts folded, as before. Battery history's old open or closed choice resets to open once.
 
 - Battery history now shows the last 24 hours as one column per hour, with a strip for time plugged in, a tooltip for each hour, and totals for screen-on time and battery used. It reads the tallies Omarchy 4.6 already keeps, so the panel no longer queries UPower for history. Battery used leaves out hours spent fully plugged in, where Omarchy counts the level wobbling at the charge limit as use.

@@ -18,7 +18,9 @@ are supported where they expose the required Linux controls. See
 
 - **Battery status:** charge level, charging state, estimated time remaining,
   live power draw, battery health, charge cycles, and design capacity.
-- **Battery history:** collapsible 24-hour chart with one column per hour,
+- **Tabs:** Battery, Power, Sleep and Tweaks split the settings, and keys 1 to
+  4 switch between them. Every section folds on its title.
+- **Battery history:** 24-hour chart with one column per hour,
   time plugged in, screen-on time, and battery used. It reads the tallies
   Omarchy 4.6 saves at least hourly and hides on older versions.
 - **Sleep drain tracking:** optional measurement of battery use during sleep.
@@ -37,7 +39,8 @@ are supported where they expose the required Linux controls. See
 - **Power tweaks:** optional device power saving for Wi-Fi, PCIe, USB, audio,
   and display settings, depending on available tools and hardware.
 - **GPU status:** shows whether a supported discrete GPU is asleep or awake.
-- **Framework lighting:** controls supported fingerprint power button lights.
+- **Lighting:** fingerprint power button light on Framework laptops. Rows for
+  lights the laptop lacks stay hidden.
 - **Keyboard brightness (Laptop 16 only):** Auto, Off, Low, Medium or High. Auto turns the light
   off in daylight or when another keyboard or receiver is connected. Otherwise
   it picks Low, Medium or High from the room light. A change with Fn+Space holds

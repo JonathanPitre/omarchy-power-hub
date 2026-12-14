@@ -15,7 +15,7 @@ scripts/build-binary.sh --check
 
 ## 🧩 Panel sections
 
-Build every panel section with `Section.qml`, so it collapses and the panel remembers it. Give it a `key` no other section uses, a `title`, and `help` for an ⓘ tooltip. Put header controls in `trailing`. Set `defaultOpen: false` for a section that should start folded. `tests/source.rs` fails if a panel file draws a section header any other way.
+Build every panel section with `Section.qml`, so it collapses and the panel remembers it. Give it a `key` no other section uses, the `tab` it belongs to (see `TABS` in `Model.js`), a `title`, and `help` for an ⓘ tooltip. Put header controls in `trailing`. Hide it with `shown`, never `visible`, which the tab controls. Set `defaultOpen: false` for a section that should start folded. `tests/source.rs` fails if a panel file draws a section header any other way.
 
 ## 📦 The committed binary
 
