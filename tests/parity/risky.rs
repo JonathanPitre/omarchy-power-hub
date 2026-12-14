@@ -1,6 +1,6 @@
 //! Displays, lights, the lid, idle commands and recovery, ported from `tests/test_parity.py` class by class under the
 //! same test names.
-use crate::read::{TWEAKS_FILE, merged, parsed};
+use crate::read::{TWEAKS_FILE, j, merged, parsed};
 use crate::support::{Outcome, RUST_BIN, Replay, Sandbox, replay, spawn_with};
 use crate::write::{ApplyEnv, BOTH, Setup, Settings, called, checked_each, chmod, has_call, read, starting};
 use serde_json::{Value, json};
@@ -1088,5 +1088,42 @@ mod update_from_python {
         assert_eq!(r.code, 1);
         assert!(read(&s, UNIT_FILE).contains("power-hub apply-tweaks"));
         assert!(has_call(&r, "systemctl --user daemon-reload"));
+    }
+}
+
+mod fans {
+    use super::*;
+
+    const DUTY_FILE: &str = "run/omarchy-power-hub/fan-duty";
+
+    fn fan_calls(s: &Sandbox) -> Vec<String> {
+        fs::read_to_string(&s.calls_log).unwrap_or_default().lines().filter(|c| c.starts_with("framework_tool")).map(String::from).collect()
+    }
+
+    #[test]
+    fn duty_holds_until_auto_and_gives_way_to_the_ec_through_sleep() {
+        let s = Sandbox::new();
+        s.framework(true);
+        s.stub("framework_tool", "--fansetduty", 0, "");
+        s.stub("framework_tool", "--autofanctrl", 0, "");
+        let step = |argv: &[&str]| (j(&s.rust(argv))["fans"]["duty"].clone(), fan_calls(&s));
+        assert_eq!(step(&["action", "fan", "50"]), (json!(50), vec!["framework_tool --fansetduty 50".to_string()]));
+        assert_eq!(read(&s, DUTY_FILE), "50");
+        assert_eq!(step(&["action", "fan", "5"]), (json!(50), vec![]), "out of range is refused");
+        s.rust(&["lights", "off"]);
+        assert_eq!(fan_calls(&s), ["framework_tool --autofanctrl"]);
+        s.rust(&["lights", "on"]);
+        assert_eq!(fan_calls(&s), ["framework_tool --fansetduty 50"]);
+        assert_eq!(step(&["action", "fan", "auto"]), (json!(null), vec!["framework_tool --autofanctrl".to_string()]));
+        assert!(!s.target(DUTY_FILE).exists());
+    }
+
+    #[test]
+    fn duty_is_refused_off_a_framework() {
+        let s = Sandbox::new();
+        s.stub("framework_tool", "", 0, "");
+        let d = j(&s.rust(&["action", "fan", "50"]));
+        assert_eq!((&d["fans"]["control"], &d["fans"]["duty"]), (&json!(false), &json!(null)));
+        assert!(fan_calls(&s).is_empty());
     }
 }

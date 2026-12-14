@@ -12,6 +12,10 @@ _Avoid_: popup, window, menu
 One family of settings in the **Panel**, picked from the bar under the battery summary. Each **Section** belongs to exactly one.
 _Avoid_: page, category, menu
 
+**Fan speed**:
+Auto lets the laptop's firmware pick fan speed from its temperatures. Manual holds every fan at one percent until Auto, sleep or reboot.
+_Avoid_: fan mode, fan profile
+
 **Section**:
 A titled group of related controls on a **Tab** that folds and unfolds on its title, and stays as the user left it.
 _Avoid_: card, block, group

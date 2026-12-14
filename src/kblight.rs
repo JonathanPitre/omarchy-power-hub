@@ -39,7 +39,7 @@ pub(crate) fn call(tool: &[String], helper: Option<Argv>) -> (i32, String) {
 }
 
 /// `framework_tool --kblight 0` becomes `ops-priv kblight 0`.
-fn priv_argv(tool: &[String], helper: Option<&Path>) -> Option<Argv> {
+pub(crate) fn priv_argv(tool: &[String], helper: Option<&Path>) -> Option<Argv> {
     let verb = tool.get(1)?.strip_prefix("--")?;
     Some([vec![helper?.display().to_string(), verb.into()], tool[2..].to_vec()].concat())
 }

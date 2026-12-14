@@ -94,6 +94,16 @@ case "${1:-}" in
     [ "$n" -ge 40 ] && [ "$n" -le 100 ] || { echo "limit 40-100" >&2; exit 2; }
     exec /usr/bin/framework_tool --charge-limit "$n"
     ;;
+  fansetduty)
+    case "${2:-}" in
+      ''|*[!0-9]*) echo "bad duty" >&2; exit 2 ;;
+    esac
+    [ "$#" = 2 ] && [ "$2" -ge 10 ] && [ "$2" -le 100 ] || { echo "duty 10-100" >&2; exit 2; }
+    exec /usr/bin/framework_tool --fansetduty "$2"
+    ;;
+  autofanctrl)
+    exec /usr/bin/framework_tool --autofanctrl
+    ;;
   ucsi-rebind)
     d=/sys/bus/platform/drivers/ucsi_acpi
     for dev in "$d"/USBC*; do
@@ -218,6 +228,7 @@ case "${1:-}" in
     p="$home/.config/omarchy/plugins/omarchy-power-hub"
     if [ -z "$home" ] || [ ! -d "$home/.config/omarchy/plugins" ] || [ -e "$p" ] || [ -L "$p" ]; then echo ok; exit 0; fi
     timeout 20 runuser -u "$user" -- env HOME="$home" XDG_RUNTIME_DIR="/run/user/$(id -u "$user")" sh "$dir/cleanup-user" || logger -t omarchy-power-hub "cleanup-user failed"
+    [ -x /usr/bin/framework_tool ] && /usr/bin/framework_tool --autofanctrl >/dev/null 2>&1
     rm -rf "$dir"
     rm -f /etc/sudoers.d/omarchy-power-hub /etc/sudoers.d/omarchy-power-hub-leds /etc/systemd/sleep.conf.d/90-omarchy-power-hub.conf \
       /usr/lib/systemd/system-sleep/omarchy-power-hub /usr/lib/systemd/system-sleep/battery-plus-sleep /usr/lib/systemd/system-sleep/battery-plus-wifi-suspend-fix

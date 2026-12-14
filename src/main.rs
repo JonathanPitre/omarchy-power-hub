@@ -66,7 +66,10 @@ fn main() {
             out(idle::poll(blanked, input));
         }
         Some("lights") if args.get(1).is_some_and(|a| a == "auto") => keyboard::tick(),
-        Some("lights") if matches!(args.get(1).map(String::as_str), Some("off" | "on")) => sleep::lights_sleep(args[1] == "off"),
+        Some("lights") if matches!(args.get(1).map(String::as_str), Some("off" | "on")) => {
+            fans::sleep(args[1] == "off");
+            sleep::lights_sleep(args[1] == "off");
+        }
         Some("lid-closed") => idle::lid_closed(),
         Some("lid-opened") => idle::lid_opened(),
         Some("idle-lock") => idle::idle_lock(),

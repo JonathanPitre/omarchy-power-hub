@@ -445,3 +445,11 @@ fn cleanup_removes_nothing_when_the_plugins_folder_is_unreadable() {
     assert!(s.at("libexec/omarchy-power-hub/owner").exists() && s.at("etc/sudoers.d/omarchy-power-hub").exists());
     assert!(!s.home().join("ran").exists());
 }
+
+#[test]
+fn fan_duty_takes_only_10_to_100() {
+    let s = Sandbox::new("fan");
+    for args in [["fansetduty", "5"].as_slice(), &["fansetduty", "101"], &["fansetduty", "x"], &["fansetduty", "50", "1"], &["fansetduty"]] {
+        assert_eq!(s.run(args).status.code(), Some(2), "{args:?}");
+    }
+}
