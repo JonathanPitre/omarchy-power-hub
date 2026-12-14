@@ -988,6 +988,56 @@ Panel {
                 }
               }
             }
+
+            // A curve moves where the EC starts the fans and where it runs them flat out.
+            Item {
+              visible: service.fans.control === true
+              width: parent.width
+              implicitHeight: Style.space(34)
+              Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Curve"
+                color: root.fg
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+                font.bold: true
+              }
+              Row {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                Repeater {
+                  model: [["stock", "Stock"], ["quiet", "Quiet"], ["silent", "Silent"]]
+                  Rectangle {
+                    required property var modelData
+                    readonly property bool current: modelData[0] === service.fans.curve
+                    width: curveLabel.implicitWidth + Style.space(20)
+                    height: Style.space(26)
+                    color: current ? Commons.Color.accent : curveMouse.containsMouse ? root.faint : "transparent"
+                    border.width: 1
+                    border.color: root.faint
+                    Text {
+                      id: curveLabel
+                      anchors.centerIn: parent
+                      text: parent.modelData[1]
+                      color: parent.current ? Qt.darker(Commons.Color.accent, 4) : root.dim
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      font.bold: parent.current
+                    }
+                    MouseArea {
+                      id: curveMouse
+                      anchors.fill: parent
+                      hoverEnabled: true
+                      cursorShape: Qt.PointingHandCursor
+                      Accessible.role: Accessible.RadioButton
+                      Accessible.name: parent.modelData[1]
+                      onClicked: if (!parent.current) service.act("fan-curve", parent.modelData[0])
+                    }
+                  }
+                }
+              }
+            }
           }
 
           // ---------- Power tweaks ----------

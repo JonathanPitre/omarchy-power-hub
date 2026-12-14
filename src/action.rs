@@ -19,6 +19,7 @@ pub fn run(args: &[String]) -> Option<Value> {
         "unpersist" => tweaks::unpin(arg(1)),
         "resume" => resume::set(arg(1), arg(2)),
         "fan" => crate::fans::set(arg(1)),
+        "fan-curve" => crate::fans::set_curve(arg(1)),
         "resume-now" => {
             resume::detach(&[&paths::bin_dir().join("power-hub").to_string_lossy(), "resume-run", "--now"]);
             String::new()

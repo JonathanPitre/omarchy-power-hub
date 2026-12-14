@@ -67,7 +67,7 @@ fn unit_text() -> String {
 }
 
 /// `start` runs every pinned tweak now as well; a caller that just applied its own leaves it off.
-fn write_unit(start: bool) -> io::Result<()> {
+pub(crate) fn write_unit(start: bool) -> io::Result<()> {
     if !start && fs::read(unit_dir().join(UNIT)).is_ok_and(|t| t == unit_text().as_bytes()) {
         return Ok(());
     }
@@ -131,6 +131,10 @@ pub fn apply_saved_tweaks() -> String {
         if !e.is_empty() {
             err = e;
         }
+    }
+    let e = crate::fans::apply_saved_curve();
+    if !e.is_empty() {
+        err = e;
     }
     if !owned && truthy(&prefs["eppPinned"]) && truthy(&prefs["epp"]) {
         let _lock = match energy_lock() {

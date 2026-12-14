@@ -16,6 +16,10 @@ _Avoid_: page, category, menu
 Auto lets the laptop's firmware pick fan speed from its temperatures. Manual holds every fan at one percent until Auto, sleep or reboot.
 _Avoid_: fan mode, fan profile
 
+**Fan curve**:
+The temperatures where the firmware starts the fans and runs them at full speed. Stock is the laptop's own; Quiet and Silent move both later.
+_Avoid_: fan profile, fan preset
+
 **Section**:
 A titled group of related controls on a **Tab** that folds and unfolds on its title, and stays as the user left it.
 _Avoid_: card, block, group
