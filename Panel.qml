@@ -903,6 +903,91 @@ Panel {
                 value: service.fans.cpuTemp + " °C"
               }
             }
+
+            // Manual holds every fan at one duty until Auto, sleep or reboot hands them back to the EC.
+            Item {
+              visible: service.fans.control === true
+              width: parent.width
+              implicitHeight: Style.space(34)
+              readonly property var duty: service.fans.duty
+              Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Speed"
+                color: root.fg
+                font.family: root.fontFamily
+                font.pixelSize: Style.font.body
+                font.bold: true
+              }
+              Row {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: Style.space(8)
+                AccentButton {
+                  visible: parent.parent.duty !== null
+                  width: Style.space(26)
+                  height: Style.space(26)
+                  text: "−"
+                  bordered: true
+                  foreground: root.fg
+                  fontFamily: root.fontFamily
+                  onClicked: service.act("fan", String(Math.max(10, parent.parent.duty - 10)))
+                }
+                Text {
+                  visible: parent.parent.duty !== null
+                  width: Style.space(44)
+                  anchors.verticalCenter: parent.verticalCenter
+                  horizontalAlignment: Text.AlignHCenter
+                  text: parent.parent.duty + "%"
+                  color: root.fg
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.body
+                  font.bold: true
+                }
+                AccentButton {
+                  visible: parent.parent.duty !== null
+                  width: Style.space(26)
+                  height: Style.space(26)
+                  text: "+"
+                  bordered: true
+                  foreground: root.fg
+                  fontFamily: root.fontFamily
+                  onClicked: service.act("fan", String(Math.min(100, parent.parent.duty + 10)))
+                }
+                Row {
+                  Repeater {
+                    model: [["auto", "Auto"], ["50", "Manual"]]
+                    Rectangle {
+                      required property var modelData
+                      readonly property bool current: (modelData[0] === "auto") === (service.fans.duty === null)
+                      width: fanSegLabel.implicitWidth + Style.space(20)
+                      height: Style.space(26)
+                      color: current ? Commons.Color.accent : fanSegMouse.containsMouse ? root.faint : "transparent"
+                      border.width: 1
+                      border.color: root.faint
+                      Text {
+                        id: fanSegLabel
+                        anchors.centerIn: parent
+                        text: parent.modelData[1]
+                        color: parent.current ? Qt.darker(Commons.Color.accent, 4) : root.dim
+                        font.family: root.fontFamily
+                        font.pixelSize: Style.font.caption
+                        font.bold: parent.current
+                      }
+                      MouseArea {
+                        id: fanSegMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.name: parent.modelData[1]
+                        onClicked: if (!parent.current) service.act("fan", parent.modelData[0])
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
 
           // ---------- Power tweaks ----------

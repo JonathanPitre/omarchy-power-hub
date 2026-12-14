@@ -21,7 +21,10 @@ are supported where they expose the required Linux controls. See
 - **Tabs:** Battery, Power, Sleep, Fans and Tweaks split the settings, and
   number keys switch between them. Every section folds on its title.
 - **Fans:** each fan's speed and the CPU temperature, on any machine whose fans
-  report their speed to Linux. The tab hides when none do.
+  report their speed to Linux. The tab hides when none do. On Framework
+  laptops with `framework_tool`, Manual holds the fans at 10 to 100% until
+  Auto or a reboot. Sleep hands them back to the firmware and wake restores
+  the setting.
 - **Battery history:** 24-hour chart with one column per hour,
   time plugged in, screen-on time, and battery used. It reads the tallies
   Omarchy 4.6 saves at least hourly and hides on older versions.

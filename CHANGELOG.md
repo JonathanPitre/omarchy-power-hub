@@ -10,6 +10,7 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 ### Added
 
 - A Fans tab shows each fan's speed and the CPU temperature. It appears on any machine whose fans report their speed to Linux, such as Framework laptops.
+- On Framework laptops, Fans has Auto and Manual. Manual holds every fan at 10 to 100% until Auto or a reboot. The firmware takes the fans back through sleep, and removing the plugin returns them to Auto. Reinstall the helper when the panel asks.
 
 ### Changed
 
