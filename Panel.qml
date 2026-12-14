@@ -442,36 +442,61 @@ Panel {
           }
 
           // ---------- Tabs ----------
-          Item {
+          Rectangle {
             width: parent.width
             implicitHeight: tabRow.implicitHeight
-            Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: root.faint }
+            radius: Style.cornerRadius
+            color: "transparent"
+            border.width: 1
+            border.color: root.faint
+            clip: true
             Row {
               id: tabRow
-              spacing: Style.space(14)
+              width: parent.width
               Repeater {
+                id: tabRepeater
                 model: Model.TABS
-                Text {
+                Rectangle {
                   required property var modelData
+                  required property int index
                   readonly property bool active: root.tab === modelData.key
-                  text: modelData.label
-                  color: active ? root.fg : root.dim
-                  font.family: root.fontFamily
-                  font.pixelSize: Style.font.body
-                  font.bold: active
-                  bottomPadding: Style.space(6)
+                  readonly property color ink: active ? Commons.Color.accent : tabMouse.containsMouse ? root.fg : root.dim
+                  width: tabRow.width / tabRepeater.count
+                  implicitHeight: tabCol.implicitHeight + Style.space(12)
+                  color: active ? Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.04) : "transparent"
                   Rectangle {
-                    visible: parent.active
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    height: 2
-                    color: Commons.Color.accent
+                    visible: index > 0
+                    width: 1
+                    height: parent.height
+                    color: root.faint
+                  }
+                  Column {
+                    id: tabCol
+                    anchors.centerIn: parent
+                    spacing: Style.space(2)
+                    Text {
+                      anchors.horizontalCenter: parent.horizontalCenter
+                      text: modelData.icon
+                      color: parent.parent.ink
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.body + 2
+                    }
+                    Text {
+                      anchors.horizontalCenter: parent.horizontalCenter
+                      text: modelData.label
+                      color: parent.parent.ink
+                      font.family: root.fontFamily
+                      font.pixelSize: Style.font.caption
+                      font.bold: parent.parent.active
+                    }
                   }
                   MouseArea {
+                    id: tabMouse
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     Accessible.role: Accessible.PageTab
-                    Accessible.name: parent.text
+                    Accessible.name: modelData.label
                     onClicked: root.showTab(modelData.key)
                   }
                 }

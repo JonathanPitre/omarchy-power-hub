@@ -194,10 +194,10 @@ function fmtSleepDuration(sec) {
 
 // Panel tabs, left to right; keys 1 to N pick them.
 var TABS = [
-  { key: "battery", label: "Battery" },
-  { key: "power", label: "Power" },
-  { key: "sleep", label: "Sleep" },
-  { key: "tweaks", label: "Tweaks" }
+  { key: "battery", label: "Battery", icon: "󰁹" },
+  { key: "power", label: "Power", icon: "󰚥" },
+  { key: "sleep", label: "Sleep", icon: "󰒲" },
+  { key: "tweaks", label: "Tweaks", icon: "󰒓" }
 ];
 
 var IDLE_STOPS = [0, 60, 120, 180, 300, 600, 900, 1200, 1800];
