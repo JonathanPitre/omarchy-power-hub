@@ -2,9 +2,12 @@
 
 Omarchy Power Hub is a theme-aware power panel and bar widget for Omarchy.
 
-| Plugged in | On battery |
-|---|---|
-| ![Power Hub Battery tab plugged in, showing charge, history, charge limit, and Travel mode](docs/images/panel-plugged-in.png) | ![Power Hub Battery tab on battery, showing time remaining, power draw, history, charge limit, and Travel mode](docs/images/panel-on-battery.png) |
+| Battery, plugged in | Battery, on battery | Power |
+|---|---|---|
+| ![Battery tab plugged in: health tiles, 24-hour history, charge limit, Travel mode](docs/images/tab-battery.png) | ![Battery tab on battery: time remaining, power draw, history, Travel mode](docs/images/panel-on-battery.png) | ![Power tab: per-source power mode, idle timers, and lid action](docs/images/tab-power.png) |
+| Sleep | Fans | Tweaks |
+|---|---|---|
+| ![Sleep tab: sleep drain tracking and On resume settings](docs/images/tab-sleep.png) | ![Fans tab: fan speeds, CPU temperature, manual speed, and fan curve](docs/images/tab-fans.png) | ![Tweaks tab: device power tweaks and Framework lighting](docs/images/tab-tweaks.png) |
 
 I built this because every other power plugin I tried caused issues on my
 Framework Laptop 16. It's the only plugin I'm aware of that works properly on
