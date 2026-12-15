@@ -193,6 +193,15 @@ Column {
           readonly property bool active: root.state.side === modelData.side
           width: root.colWidth
           spacing: Style.space(4)
+          Rectangle {
+            id: activeDot
+            visible: parent.active
+            anchors.verticalCenter: parent.verticalCenter
+            width: Style.space(6)
+            height: width
+            radius: width / 2
+            color: Commons.Color.accent
+          }
           Text {
             id: sideIcon
             text: modelData.icon
@@ -201,13 +210,27 @@ Column {
             font.pixelSize: Style.font.body
           }
           Text {
-            width: Math.max(0, parent.width - sideIcon.implicitWidth - parent.spacing)
+            width: Math.max(0, parent.width - sideIcon.implicitWidth
+              - (activeDot.visible ? activeDot.width + parent.spacing : 0)
+              - (activeTag.visible ? activeTag.implicitWidth + parent.spacing : 0)
+              - parent.spacing)
             text: modelData.title
             color: parent.active ? root.fg : root.dim
             elide: Text.ElideRight
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption
             font.bold: parent.active
+          }
+          Text {
+            id: activeTag
+            visible: parent.active
+            anchors.verticalCenter: parent.verticalCenter
+            text: "ACTIVE"
+            color: Commons.Color.accent
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            font.bold: true
+            font.letterSpacing: 1
           }
         }
       }
@@ -249,10 +272,13 @@ Column {
             model: root.sides
             delegate: Dropdown {
               required property var modelData
+              readonly property bool live: root.state.side === modelData.side
               readonly property var saved: root.sideCfg(modelData.side)[idleRow.modelData.key]
               width: root.colWidth
               showLabel: false
               fontFamily: root.fontFamily
+              // The live source's column reads full; the other dims until it is in use.
+              opacity: live || !root.state.side ? 1 : 0.55
               readonly property var displaysOff: root.sideCfg(modelData.side).displaysOff
               options: idleRow.modelData.key === "profile" ? Model.PROFILE_OPTIONS
                 : idleRow.modelData.key === "lid" ? Model.LID_OPTIONS
@@ -451,52 +477,30 @@ Column {
     || !!(((root.travelStatus.controls || {}).profile || {}).available)
   readonly property var quickDimStatus: root.state.quickDim || ({ on: false, available: false, error: "" })
 
-  component ValueRow: Item {
-    id: vr
+  // One line of what Travel mode applies: dim label left, bold value right.
+  component SpecRow: Item {
+    id: sr
     property string label: ""
     property string value: ""
     property bool available: true
-    property string help: ""
-    default property alias control: vrControl.data
     width: parent ? parent.width : implicitWidth
-    implicitHeight: Math.max(Style.space(28), vrControl.childrenRect.height)
+    implicitHeight: Style.space(18)
     Text {
-      id: vrLabel
       anchors.left: parent.left
       anchors.verticalCenter: parent.verticalCenter
-      text: vr.label
+      text: sr.label
       color: root.dim
       font.family: root.fontFamily
       font.pixelSize: Style.font.body
     }
-    PanelActionButton {
-      visible: vr.help !== ""
-      anchors.left: vrLabel.right
-      anchors.leftMargin: Style.space(6)
-      anchors.verticalCenter: parent.verticalCenter
-      iconText: ""
-      tooltipText: vr.help
-      foreground: root.dim
-      hoverColor: root.fg
-      fontFamily: root.fontFamily
-    }
     Text {
       anchors.right: parent.right
       anchors.verticalCenter: parent.verticalCenter
-      visible: vrControl.children.length === 0 || !vr.available
-      text: vr.available ? vr.value : "Unavailable"
-      color: vr.available ? root.fg : root.dim
+      text: sr.available ? sr.value : "Unavailable"
+      color: sr.available ? root.fg : root.dim
       font.family: root.fontFamily
       font.pixelSize: Style.font.body
-      font.bold: vr.available
-    }
-    Item {
-      id: vrControl
-      visible: vr.available
-      anchors.right: parent.right
-      anchors.verticalCenter: parent.verticalCenter
-      width: childrenRect.width
-      height: childrenRect.height
+      font.bold: sr.available
     }
   }
 
@@ -505,19 +509,93 @@ Column {
   Section {
     panel: root.panel
     key: "travel"
-    tab: "tweaks"
+    tab: "battery"
+    separator: true
     title: "TRAVEL MODE"
     help: "Work longer away from an outlet. Wi-Fi, peripherals and GPU mode stay unchanged. Turning it off restores your settings."
-    spacing: Style.space(4)
-    ValueRow {
-      label: "Max brightness"
+    spacing: Style.space(3)
+    trailing: Rectangle {
+      width: pillLabel.implicitWidth + Style.space(16)
+      height: Style.space(20)
+      radius: height / 2
+      color: root.travelOwned ? Commons.Color.accent : "transparent"
+      border.width: 1
+      border.color: root.travelOwned ? Commons.Color.accent : root.dim
+      Text {
+        id: pillLabel
+        anchors.centerIn: parent
+        text: root.travelOwned ? "ON" : "OFF"
+        color: root.travelOwned ? Qt.darker(Commons.Color.accent, 4) : root.dim
+        font.family: root.fontFamily
+        font.pixelSize: Style.font.caption
+        font.bold: true
+        font.letterSpacing: 1
+      }
+    }
+    AccentButton {
+      id: energyTravelButton
+      width: parent.width
+      height: Style.space(40)
+      iconText: "\uf072"
+      text: root.energyPending ? (root.energyRestoring ? "Restoring…" : "Applying…")
+        : root.travelStatus.phase === "on" ? "Turn off Travel mode"
+        : root.travelStatus.phase === "incomplete" ? "Restore settings" : "Enable Travel mode"
+      focusable: true
+      enabled: root.travelOwned ? !root.energyPending
+        : !root.energyPending && root.travelCanEnable
+      selected: root.travelStatus.phase === "on"
+      foreground: root.fg
+      fontFamily: root.fontFamily
+      Accessible.role: Accessible.Button
+      Accessible.name: text
+      Accessible.description: (root.energyErrorAction === "travel" ? root.energyError : "")
+        || root.travelStatus.error
+        || "Work longer away from an outlet; temporary settings restore when disabled."
+      Accessible.checkable: true
+      Accessible.checked: root.travelStatus.phase === "on"
+      Accessible.onPressAction: if (enabled) clicked()
+      onClicked: {
+        root.call(["travel", root.travelOwned ? "off" : "on"])
+      }
+    }
+    // Dim screen is the secondary action: a shorter button under Travel mode.
+    AccentButton {
+      id: energyDimButton
+      width: parent.width
+      height: Style.space(34)
+      iconText: "\uf186"
+      text: root.quickDimStatus.on ? "Restore" : "Dim screen"
+      fontSize: Style.font.bodySmall
+      focusable: true
+      enabled: !root.energyPending && !root.travelOwned && root.quickDimStatus.available
+      selected: root.quickDimStatus.on
+      foreground: root.fg
+      fontFamily: root.fontFamily
+      Accessible.role: Accessible.Button
+      Accessible.name: root.quickDimStatus.on ? "Restore brightness" : "Dim screen"
+      Accessible.description: (root.energyErrorAction === "quick-dim" ? root.energyError : "")
+        || root.quickDimStatus.error
+        || "Temporarily cap brightness at 40%."
+      Accessible.checkable: true
+      Accessible.checked: root.quickDimStatus.on
+      Accessible.onPressAction: if (enabled) clicked()
+      onClicked: root.call(["quick-dim", root.quickDimStatus.on ? "off" : "on"])
+    }
+    PanelSeparator { foreground: root.fg }
+    SpecRow {
+      label: "Brightness cap"
       value: "40%"
       available: !!(root.travelControls.brightness || {}).available
     }
-    ValueRow {
-      label: "Max refresh rate"
+    SpecRow {
+      label: "Refresh cap"
       value: ((root.travelControls.refresh || {}).detail || "60 Hz").replace("Laptop refresh capped at ", "")
       available: !!(root.travelControls.refresh || {}).available
+    }
+    SpecRow {
+      label: "Power mode"
+      value: "Power saver"
+      available: !!(root.travelControls.profile || {}).available
     }
     Text {
       width: parent.width
@@ -527,75 +605,6 @@ Column {
       font.family: root.fontFamily
       font.pixelSize: Style.font.bodySmall
       wrapMode: Text.WordWrap
-    }
-    Item { width: 1; height: Style.space(4) }
-    Item {
-      width: parent.width
-      implicitHeight: energyTravelButton.height
-      AccentButton {
-        id: energyTravelButton
-        anchors.left: parent.left
-        anchors.right: dimInfo.left
-        anchors.rightMargin: Style.space(6)
-        height: Style.space(40)
-        iconText: "\uf072"
-        text: root.energyPending ? (root.energyRestoring ? "Restoring…" : "Applying…")
-          : root.travelStatus.phase === "on" ? "Turn off Travel mode"
-          : root.travelStatus.phase === "incomplete" ? "Restore settings" : "Enable Travel mode"
-        focusable: true
-        enabled: root.travelOwned ? !root.energyPending
-          : !root.energyPending && root.travelCanEnable
-        selected: root.travelStatus.phase === "on"
-        foreground: root.fg
-        fontFamily: root.fontFamily
-        Accessible.role: Accessible.Button
-        Accessible.name: text
-        Accessible.description: (root.energyErrorAction === "travel" ? root.energyError : "")
-          || root.travelStatus.error
-          || "Work longer away from an outlet; temporary settings restore when disabled."
-        Accessible.checkable: true
-        Accessible.checked: root.travelStatus.phase === "on"
-        Accessible.onPressAction: if (enabled) clicked()
-        onClicked: {
-          root.call(["travel", root.travelOwned ? "off" : "on"])
-        }
-      }
-      PanelActionButton {
-        id: dimInfo
-        anchors.right: energyDimButton.left
-        anchors.rightMargin: Style.space(6)
-        anchors.verticalCenter: parent.verticalCenter
-        iconText: ""
-        tooltipText: root.travelStatus.phase === "incomplete" ? "Restore Travel mode settings before using Quick dim."
-          : root.travelOwned ? "Travel mode is already dimming the screen."
-          : "Temporarily cap brightness at 40%."
-        foreground: root.dim
-        hoverColor: root.fg
-        fontFamily: root.fontFamily
-      }
-      AccentButton {
-        id: energyDimButton
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        width: Style.space(128)
-        height: Style.space(40)
-        iconText: "\uf186"
-        text: root.quickDimStatus.on ? "Restore" : "Dim screen"
-        focusable: true
-        enabled: !root.energyPending && !root.travelOwned && root.quickDimStatus.available
-        selected: root.quickDimStatus.on
-        foreground: root.fg
-        fontFamily: root.fontFamily
-        Accessible.role: Accessible.Button
-        Accessible.name: root.quickDimStatus.on ? "Restore brightness" : "Dim screen"
-        Accessible.description: (root.energyErrorAction === "quick-dim" ? root.energyError : "")
-          || root.quickDimStatus.error
-          || "Temporarily cap brightness at 40%."
-        Accessible.checkable: true
-        Accessible.checked: root.quickDimStatus.on
-        Accessible.onPressAction: if (enabled) clicked()
-        onClicked: root.call(["quick-dim", root.quickDimStatus.on ? "off" : "on"])
-      }
     }
     Text {
       width: parent.width

@@ -223,6 +223,17 @@ var PROFILE_OPTIONS = [
   { value: "performance", label: "󰓅 Performance" }
 ];
 
+// The option for a saved profile value, defaulting to Balanced.
+function profileOption(value) {
+  var found = PROFILE_OPTIONS.filter(function(p) { return p.value === value });
+  return found.length ? found[0] : PROFILE_OPTIONS[1];
+}
+
+// The profile's name without its icon glyph, for plain-text spots like the bar tooltip.
+function profileName(value) {
+  return profileOption(value).label.split(" ").slice(1).join(" ");
+}
+
 // "Never", "5 minutes", "2 hours"; values off the whole-unit grid read "2 min 30 s".
 function fmtIdleLong(sec) {
   var s = Math.max(0, Math.round(Number(sec) || 0));
