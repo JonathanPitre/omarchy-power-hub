@@ -4,7 +4,7 @@ Omarchy Power Hub is a theme-aware power panel and bar widget for Omarchy.
 
 | Plugged in | On battery |
 |---|---|
-| ![Power Hub panel plugged in, showing battery status, power plans, and charge limit](docs/images/panel-plugged-in.png) | ![Power Hub panel on battery, showing time remaining, power draw, and power plans](docs/images/panel-on-battery.png) |
+| ![Power Hub Battery tab plugged in, showing charge, history, charge limit, and Travel mode](docs/images/panel-plugged-in.png) | ![Power Hub Battery tab on battery, showing time remaining, power draw, history, charge limit, and Travel mode](docs/images/panel-on-battery.png) |
 
 I built this because every other power plugin I tried caused issues on my
 Framework Laptop 16. It's the only plugin I'm aware of that works properly on
@@ -17,14 +17,16 @@ are supported where they expose the required Linux controls. See
 ## ✨ Supported features
 
 - **Battery status:** charge level, charging state, estimated time remaining,
-  live power draw, battery health, charge cycles, and design capacity.
+  live power draw, battery health, charge cycles, and design capacity. The
+  hero pill and the bar tooltip name the active power mode.
 - **Tabs:** Battery, Power, Sleep, Fans and Tweaks split the settings, and
   number keys switch between them. Every section folds on its title.
 - **Fans:** each fan's speed and the CPU temperature, on any machine whose fans
   report their speed to Linux. The tab hides when none do. On Framework
   laptops with `framework_tool`, and on any machine whose fan outputs Linux
   can drive (hwmon PWM, not GPU fans), Manual holds the fans at 10 to 100%
-  until Auto or a reboot. Sleep hands them back to the firmware and wake restores
+  until Auto or a reboot, and falls back to Auto when Manual cannot be set.
+  Sleep hands them back to the firmware and wake restores
   the setting. On Framework laptops, Quiet and Silent curves let the CPU run 6 or 12 °C warmer
   before the fans start and before they reach full speed. Login sets the
   curve again after a power-off.
@@ -37,9 +39,11 @@ are supported where they expose the required Linux controls. See
   hibernate timeout, and lid-close action.
 - **Display idle control:** turns off every Hyprland output, including external
   displays.
-- **Travel mode:** temporarily reduces internal display brightness and refresh
-  rate, and applies supported power-saving options. Restore the captured
-  settings when turning it off.
+- **Travel mode** (Battery tab, beside Charge limit): temporarily reduces
+  internal display brightness and refresh rate, and applies supported
+  power-saving options. Restore the captured settings when turning it off.
+  Turning airplane mode on while on battery starts it; turning airplane mode
+  off ends it.
 - **Quick dim:** temporarily caps brightness and restores the prior level.
   Quick dim is unavailable while Travel mode controls the display.
 - **Charging controls:** Framework charge limit and one-time 100% Boost, or a
@@ -97,7 +101,8 @@ On Framework laptops, the charge limit uses `framework_tool --charge-limit`
 to set the embedded controller ceiling. It does not use Linux start/stop
 threshold files. The default desk-docked limit is 80%; the service reapplies
 the saved limit after login if firmware resets it. Boost temporarily charges
-to 100%, then restores the saved limit. A passwordless sudoers rule for the
+to 100%, then restores the saved limit. While the limit holds the battery, the
+panel header reads "Holding at 80%" and the charge bar marks the limit. A passwordless sudoers rule for the
 command or a polkit prompt is required. In BIOS, set **Battery charge limit**
 to match the plugin (80%) and turn off **Battery Extender**, which can reset the
 same control to 100%; see [the longevity note](docs/framework-battery-longevity.md).
