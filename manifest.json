@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "omarchy-power-hub",
   "name": "Omarchy Power Hub",
-  "version": "0.0.65",
+  "version": "0.0.66",
   "author": "Jonathan Pitre",
   "license": "MIT",
-  "description": "Theme-aware power panel with reversible Travel mode, Quick dim, optional CPU savings, battery controls, idle settings, and device status.",
+  "description": "Theme-aware power panel with battery status and history, charge limit, reversible Travel mode and Quick dim, per-source power and idle plans, fan control, and device power tweaks.",
   "kinds": ["bar-widget", "service"],
   "entryPoints": {
     "barWidget": "Panel.qml",

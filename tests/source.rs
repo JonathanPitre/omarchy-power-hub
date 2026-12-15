@@ -240,7 +240,7 @@ mod copy {
 
     #[test]
     fn travel_labels_and_auto_off_on_plug_in() {
-        has_all(&file("PlanSection.qml"), "PlanSection.qml", &[r#"label: "Max brightness""#, r#"label: "Max refresh rate""#]);
+        has_all(&file("PlanSection.qml"), "PlanSection.qml", &[r#"label: "Brightness cap""#, r#"label: "Refresh cap""#]);
         has_all(&file("Service.qml"), "Service.qml", &["root.lastBatteryState === UPowerDeviceState.Discharging", r#"command: [root.hub, "travel", "off"]"#]);
     }
 

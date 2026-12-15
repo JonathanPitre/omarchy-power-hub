@@ -121,7 +121,7 @@ Panel {
   }
 
   function focusEnergy(which) {
-    showTab(which === "boost" ? "battery" : "tweaks")
+    showTab("battery")
     var item = planSection.focusEnergy(which)
     // The tab's Column lays out on the next frame, so scroll after it.
     if (item) Qt.callLater(scrollTo, item)
@@ -179,12 +179,19 @@ Panel {
     function refresh(): string { service.refresh(); return "ok" }
   }
 
+  // The live power mode: the saved profile for the source in use.
+  readonly property string activeProfile: {
+    var side = planSection.state.side === "battery" ? "battery" : "ac"
+    var cfg = (planSection.state.config || {})[side] || ({})
+    return String(cfg.profile || "balanced")
+  }
   readonly property string barTooltip: root.b.present
     ? ("Battery " + root.b.percent + "%"
        + (root.b.status === "Discharging" ? "  ·  " + Model.fmtWatts(root.b.watts) : "")
        + (Model.drainTarget(root.b) ? "  ·  Draining to " + root.b.drainTo + "%"
           : root.b.status === "Discharging"
-          ? "  ·  " + (root.estimating ? "calculating…" : Model.fmtDuration(root.b.minutes) + " remaining") : ""))
+          ? "  ·  " + (root.estimating ? "calculating…" : Model.fmtDuration(root.b.minutes) + " remaining") : "")
+       + "  ·  " + Model.profileName(root.activeProfile))
     : "Plugged in"
   readonly property string barIcon: Model.batteryIcon(root.b.percent, root.b.status, Model.pluggedIn(root.b))
   readonly property Item barButton: root.showBarPercent ? percentButton : button
@@ -325,12 +332,37 @@ Panel {
               anchors.verticalCenter: parent.verticalCenter
               spacing: Style.space(2)
 
-              Text {
-                text: "Battery"
-                color: root.fg
-                font.family: root.fontFamily
-                font.pixelSize: Style.font.title
-                font.bold: true
+              Row {
+                spacing: Style.space(8)
+
+                Text {
+                  anchors.verticalCenter: parent.verticalCenter
+                  text: "Battery"
+                  color: root.fg
+                  font.family: root.fontFamily
+                  font.pixelSize: Style.font.title
+                  font.bold: true
+                }
+                // The live power mode, readable in every tab.
+                Rectangle {
+                  visible: !!planSection.state.config
+                  anchors.verticalCenter: parent.verticalCenter
+                  width: profilePillText.implicitWidth + Style.space(16)
+                  height: Style.space(20)
+                  radius: height / 2
+                  color: Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.04)
+                  border.width: 1
+                  border.color: root.faint
+                  Text {
+                    id: profilePillText
+                    anchors.centerIn: parent
+                    text: Model.profileOption(root.activeProfile).label
+                    color: root.fg
+                    font.family: root.fontFamily
+                    font.pixelSize: Style.font.caption
+                    font.bold: true
+                  }
+                }
               }
               Row {
                 width: parent.width
@@ -417,31 +449,6 @@ Panel {
             value: Model.drawValue(root.b)
           }
 
-          // ---------- Battery health tiles ----------
-          Grid {
-            width: parent.width
-            columns: 2
-            columnSpacing: Style.space(6)
-            rowSpacing: Style.space(6)
-
-            StatTile {
-              label: "Capacity"
-              value: root.b.whDesign > 0
-                ? Number(root.b.whFull).toFixed(1) + " / " + Number(root.b.whDesign).toFixed(1) + " Wh" : "—"
-              valueColor: root.healthColor
-            }
-            StatTile {
-              label: "Charge limit"
-              value: Model.chargeLimitLabel(planSection.state.charge, !!planSection.state.boost)
-            }
-            StatTile {
-              label: "Health"
-              value: root.b.health ? root.b.health + "%" : "—"
-              valueColor: root.healthColor
-            }
-            StatTile { label: "Charge cycles"; value: root.b.cycles ? String(root.b.cycles) : "—" }
-          }
-
           // ---------- Tabs ----------
           Rectangle {
             width: parent.width
@@ -503,6 +510,32 @@ Panel {
                 }
               }
             }
+          }
+
+          // ---------- Battery health tiles (Battery tab only) ----------
+          Grid {
+            visible: root.tab === "battery"
+            width: parent.width
+            columns: 2
+            columnSpacing: Style.space(6)
+            rowSpacing: Style.space(6)
+
+            StatTile {
+              label: "Capacity"
+              value: root.b.whDesign > 0
+                ? Number(root.b.whFull).toFixed(1) + " / " + Number(root.b.whDesign).toFixed(1) + " Wh" : "—"
+              valueColor: root.healthColor
+            }
+            StatTile {
+              label: "Charge limit"
+              value: Model.chargeLimitLabel(planSection.state.charge, !!planSection.state.boost)
+            }
+            StatTile {
+              label: "Health"
+              value: root.b.health ? root.b.health + "%" : "—"
+              valueColor: root.healthColor
+            }
+            StatTile { label: "Charge cycles"; value: root.b.cycles ? String(root.b.cycles) : "—" }
           }
 
           Section {

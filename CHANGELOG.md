@@ -7,6 +7,8 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+## [0.0.66] - 2026-12-15
+
 ### Added
 
 - A Fans tab shows each fan's speed and the CPU temperature. It appears on any machine whose fans report their speed to Linux, such as Framework laptops.
@@ -17,10 +19,12 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ### Changed
 
-- Tabs above Battery history split the panel into Battery, Power, Sleep and Tweaks. Keys 1 to 4 pick a tab, and the panel reopens on the last one. Travel mode moves to Tweaks.
+- Tabs above Battery history split the panel into Battery, Power, Sleep, Fans and Tweaks. Keys 1 to 5 pick a tab (1 to 4 when no fan reports its speed), and the panel reopens on the last one. Travel mode moves to Battery, beside Charge limit.
 - The Framework section is now Lighting, under Tweaks. Keyboard and power button rows show only when the laptop has that light, instead of greying out.
 - Every panel section collapses. Click a section's title to fold it, and the panel remembers each one. On resume starts folded, as before. Battery history's old open or closed choice resets to open once.
-
+- Travel mode redesigned: Enable Travel mode and Dim screen are full-width buttons under a header with an ON/OFF pill, and a spec list below them shows what Travel mode applies — Brightness cap 40%, Refresh cap 60 Hz and Power saver. The stray info icon between the old button pair is gone.
+- The battery health tiles (Capacity, Charge limit, Health, Charge cycles) moved under the tab bar and show only on the Battery tab.
+- The active power mode shows as a pill beside "Battery" in the hero, on every tab, following the plugged-in and battery profiles; the bar tooltip names it too. In Power & Battery, the live source's header carries an accent dot and ACTIVE tag, and its column reads full while the other dims.
 - Battery history now shows the last 24 hours as one column per hour, with a strip for time plugged in, a tooltip for each hour, and totals for screen-on time and battery used. It reads the tallies Omarchy 4.6 already keeps, so the panel no longer queries UPower for history. Battery used leaves out hours spent fully plugged in, where Omarchy counts the level wobbling at the charge limit as use.
 - Health sits under Capacity, as in Omarchy's own panel.
 - The charge bar marks the charge limit while it is on. When the limit holds the battery, the header reads "Holding at 80%" (the limit), the power draw row hides, and the charging pulse stops.
