@@ -12,3 +12,8 @@ jobs:
       - run: cargo test --locked --features fixture-root
       - run: cargo clippy --locked --all-targets --features fixture-root -- -D warnings
       - run: scripts/build-binary.sh --check
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-binary
+          path: bin/power-hub-ci
