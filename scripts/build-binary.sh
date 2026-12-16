@@ -11,7 +11,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export SOURCE_DATE_EPOCH=0 CARGO_TARGET_DIR=$tmp
 export RUSTFLAGS="--remap-path-prefix=$PWD=/build --remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$HOME/.rustup=/rustup -C linker=rust-lld -C link-arg=--build-id=none"
-cargo build --locked --release --target "$target"
+toolchain_bin=$(dirname "$(rustup which rustc)")
+RUSTC="$toolchain_bin/rustc" "$toolchain_bin/cargo" build --locked --release --target "$target"
 built=$tmp/$target/release/power-hub
 
 if [[ $mode == --check ]]; then
