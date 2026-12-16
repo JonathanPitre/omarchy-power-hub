@@ -17,7 +17,7 @@ built=$tmp/$target/release/power-hub
 
 if [[ $mode == --check ]]; then
   cmp -s "$built" bin/power-hub && [[ -x bin/power-hub ]] && (cd bin && sha256sum -c --quiet power-hub.sha256) \
-    || { echo "bin/power-hub is stale" >&2; exit 1; }
+    || { echo "bin/power-hub is stale" >&2; sha256sum "$built" bin/power-hub >&2; stat -c '%s %n' "$built" bin/power-hub >&2; readelf -n "$built" >&2 | head -5; readelf -n bin/power-hub >&2 | head -5; ld --version >&2 | head -1; exit 1; }
   echo "bin/power-hub matches source"
 else
   install -m 755 "$built" bin/power-hub
