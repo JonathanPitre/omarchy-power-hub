@@ -230,7 +230,7 @@ updated. If that check fails, it falls back to `update` and sends
 
 Before T3 Code quits, Power Hub runs `hypr-persist save power-hub-t3`. After
 it relaunches, Power Hub runs
-`hypr-persist restore power-hub-t3 --class ^t3code$`.
+`hypr-persist restore power-hub-t3 --class '^com\.t3tools\.T3Code$'`.
 
 This needs a [hypr-session-restore](https://github.com/JonathanPitre/hypr-session-restore)
 build whose `restore` command supports `--class`. Without it, the setting is
