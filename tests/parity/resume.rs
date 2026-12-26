@@ -648,7 +648,7 @@ fn test_restart_waits_for_idle() {
     busy_then_idle(&s);
     let o = s.rust(&["resume-run", "--t3-restart", "--restore"]);
     assert_eq!(o.code, 0, "{:?}", o.calls);
-    let order = ["notify-send -a Power Hub T3 Code update ready, restarting when idle", "hypr-persist save power-hub-t3", "pkill -x t3code", &format!("uwsm-app -- {}/.local/share/t3code/T3-Code.AppImage", s.home.display()), "hypr-persist restore power-hub-t3 --class ^t3code$"];
+    let order = ["notify-send -a Power Hub T3 Code update ready, restarting when idle", "hypr-persist save power-hub-t3", "pkill -x t3code", &format!("uwsm-app -- {}/.local/share/t3code/T3-Code.AppImage", s.home.display()), "hypr-persist restore power-hub-t3 --class ^com\\.t3tools\\.T3Code$"];
     let at: Vec<_> = order.iter().map(|c| o.calls.iter().position(|l| l.starts_with(c)).unwrap_or_else(|| panic!("no {c:?} in {:?}", o.calls))).collect();
     assert!(at.windows(2).all(|w| w[0] < w[1]), "{:?}", o.calls);
     assert_eq!(o.calls.iter().filter(|c| c.starts_with("t3 thread list")).count(), 2);

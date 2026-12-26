@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Fixed
+
+- Session Restore finds T3 Code's windows again. T3 Code's window class is now `com.t3tools.T3Code`, which the old filter never matched.
+
 ## [0.0.66] - 2026-12-15
 
 ### Added

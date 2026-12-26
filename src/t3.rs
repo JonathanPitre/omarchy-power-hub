@@ -151,7 +151,7 @@ pub fn wait_idle_then_restart(restore: bool) -> Result<(), String> {
     if restore {
         // Gives the new window time to appear before it is placed.
         std::thread::sleep(poll());
-        exec::run(&["hypr-persist", "restore", "power-hub-t3", "--class", "^t3code$"], Duration::from_secs(120));
+        exec::run(&["hypr-persist", "restore", "power-hub-t3", "--class", r"^com\.t3tools\.T3Code$"], Duration::from_secs(120));
     }
     Ok(())
 }
