@@ -309,7 +309,7 @@ var RESUME_ROWS = [
   { key: "skillsManager", title: "Skills Manager", kind: "switch", group: "UPDATE", tool: "skillsManager" },
   { key: "t3code", title: "T3 Code", kind: "seg", group: "UPDATE", tool: "t3code" },
   { key: "restartShell", title: "Restart shell", kind: "switch", group: "AFTER" },
-  { key: "sessionRestore", title: "Session Restore", kind: "switch", group: "AFTER", tool: "hyprPersist" },
+  { key: "sessionRestore", title: "Session Restore", kind: "switch", group: "AFTER", tool: "encore" },
   { key: "script", title: "Run this script instead", kind: "text", group: "SCRIPT" }
 ];
 

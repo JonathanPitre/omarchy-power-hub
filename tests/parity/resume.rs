@@ -64,16 +64,16 @@ fn test_profile_edit_keeps_on_resume() {
 fn test_installed_detection() {
     let s = Sandbox::new();
     let installed = |s: &Sandbox| status(s)["installed"].clone();
-    let none = json!({"leanCtx": false, "rulesync": false, "skillsManager": false, "t3code": false, "hyprPersist": false});
+    let none = json!({"leanCtx": false, "rulesync": false, "skillsManager": false, "t3code": false, "encore": false});
     s.set_path(&s.stubs.display().to_string());
     assert_eq!(installed(&s), none);
     let lean = s.write("~/.local/bin/lean-ctx", "#!/bin/sh\n");
     executable(&lean, "#!/bin/sh\n");
     s.write("~/.local/share/t3code/T3-Code.AppImage", "");
     s.write_stub("skills-manager-refresh");
-    s.stub("hypr-persist", "restore --help", 0, "restore <name> --class <regex>");
+    s.stub("encore", "restore --help", 0, "restore <name> --class <regex>");
     s.stub("mise", "ls --json npm:rulesync", 0, r#"[{"version": "1.2.3"}]"#);
-    assert_eq!(installed(&s), json!({"leanCtx": true, "rulesync": true, "skillsManager": true, "t3code": true, "hyprPersist": true}));
+    assert_eq!(installed(&s), json!({"leanCtx": true, "rulesync": true, "skillsManager": true, "t3code": true, "encore": true}));
 }
 
 #[test]
@@ -597,7 +597,7 @@ fn test_update_only_never_restarts() {
 fn test_restart_is_spawned_detached_after_an_install() {
     let s = Sandbox::new();
     t3(&s, "restart", "BBB");
-    s.stub("hypr-persist", "restore --help", 0, "--class");
+    s.stub("encore", "restore --help", 0, "--class");
     versioned(&s, "t3", "--version", "t3 v1", "t3 v2", 1);
     exec(&s);
     assert_eq!(spawned(&s, true).unwrap(), format!("uwsm-app -- {} resume-run --t3-restart --restore", bin(&s)));
@@ -608,7 +608,7 @@ fn test_restart_is_spawned_detached_after_an_install() {
 fn test_restart_skips_restore_when_off_or_missing() {
     let off = Sandbox::new();
     t3(&off, "restart", "BBB");
-    off.stub("hypr-persist", "", 0, "");
+    off.stub("encore", "", 0, "");
     off.config(json!({"onResume": {"omarchy": false, "plugins": false, "leanCtx": false, "t3code": "restart", "sessionRestore": false}}));
     versioned(&off, "t3", "--version", "t3 v1", "t3 v2", 1);
     exec(&off);
@@ -619,7 +619,7 @@ fn test_restart_skips_restore_when_off_or_missing() {
     exec(&missing);
     assert_eq!(spawned(&missing, true).unwrap(), format!("uwsm-app -- {} resume-run --t3-restart", bin(&missing)));
     let o = missing.rust(&["resume-run", "--t3-restart"]);
-    assert!(!called(&o, "hypr-persist"));
+    assert!(!called(&o, "encore"));
 }
 
 #[test]
@@ -637,7 +637,7 @@ fn busy_then_idle(s: &Sandbox) {
     s.stub("sqlite3", "", 0, "p1\n");
     let n = s.calls_log.with_file_name("t3.n").display().to_string();
     s.stateful("t3", &format!("case \"$*\" in\n  *\"thread list\"*) c=$(cat {n} 2>/dev/null || echo 0); echo $((c+1)) > {n}\n    if [ \"$c\" = 0 ]; then echo '[{{\"status\":\"running\",\"updatedAt\":\"2020-01-01T00:00:00.000Z\"}}]'; else echo '[{{\"status\":\"completed\",\"updatedAt\":\"2020-01-01T00:00:00.000Z\"}}]'; fi;;\n  *) exit 1;;\nesac"));
-    for tool in ["notify-send", "hypr-persist", "uwsm-app"] {
+    for tool in ["notify-send", "encore", "uwsm-app"] {
         s.stub(tool, "", 0, "");
     }
 }
@@ -648,7 +648,7 @@ fn test_restart_waits_for_idle() {
     busy_then_idle(&s);
     let o = s.rust(&["resume-run", "--t3-restart", "--restore"]);
     assert_eq!(o.code, 0, "{:?}", o.calls);
-    let order = ["notify-send -a Power Hub T3 Code update ready, restarting when idle", "hypr-persist save power-hub-t3", "pkill -x t3code", &format!("uwsm-app -- {}/.local/share/t3code/T3-Code.AppImage", s.home.display()), "hypr-persist restore power-hub-t3 --class ^com\\.t3tools\\.T3Code$"];
+    let order = ["notify-send -a Power Hub T3 Code update ready, restarting when idle", "encore save power-hub-t3", "pkill -x t3code", &format!("uwsm-app -- {}/.local/share/t3code/T3-Code.AppImage", s.home.display()), "encore restore power-hub-t3 --class ^com\\.t3tools\\.T3Code$"];
     let at: Vec<_> = order.iter().map(|c| o.calls.iter().position(|l| l.starts_with(c)).unwrap_or_else(|| panic!("no {c:?} in {:?}", o.calls))).collect();
     assert!(at.windows(2).all(|w| w[0] < w[1]), "{:?}", o.calls);
     assert_eq!(o.calls.iter().filter(|c| c.starts_with("t3 thread list")).count(), 2);
@@ -660,7 +660,7 @@ fn test_idle_check_failure_never_restarts() {
     busy_then_idle(&s);
     s.stub("sqlite3", "", 1, "");
     let o = s.rust(&["resume-run", "--t3-restart", "--restore"]);
-    assert!(!called(&o, "pkill") && !called(&o, "hypr-persist") && !called(&o, "uwsm-app"), "{:?}", o.calls);
+    assert!(!called(&o, "pkill") && !called(&o, "encore") && !called(&o, "uwsm-app"), "{:?}", o.calls);
     let notes: Vec<_> = o.calls.iter().filter(|c| c.starts_with("notify-send")).collect();
     assert_eq!(notes.len(), 1);
     assert!(notes[0].contains("T3 Code updated, restart it to finish"));
@@ -680,7 +680,7 @@ fn test_session_restore_off_or_missing() {
     let s = Sandbox::new();
     busy_then_idle(&s);
     let o = s.rust(&["resume-run", "--t3-restart"]);
-    assert!(called(&o, "pkill -x t3code") && !called(&o, "hypr-persist"), "{:?}", o.calls);
+    assert!(called(&o, "pkill -x t3code") && !called(&o, "encore"), "{:?}", o.calls);
 }
 
 #[test]
@@ -692,13 +692,13 @@ fn test_status_carries_the_triggers_the_service_polls_for() {
 }
 
 #[test]
-fn test_hypr_persist_needs_the_class_filter() {
+fn test_encore_needs_the_class_filter() {
     let s = Sandbox::new();
-    s.stub("hypr-persist", "restore --help", 0, "usage: hypr-persist restore <name>");
-    assert_eq!(status(&s)["installed"]["hyprPersist"], false);
+    s.stub("encore", "restore --help", 0, "usage: encore restore <name>");
+    assert_eq!(status(&s)["installed"]["encore"], false);
     let s = Sandbox::new();
-    s.stub("hypr-persist", "restore --help", 0, "usage: hypr-persist restore <name> --class <regex>");
-    assert_eq!(status(&s)["installed"]["hyprPersist"], true);
+    s.stub("encore", "restore --help", 0, "usage: encore restore <name> --class <regex>");
+    assert_eq!(status(&s)["installed"]["encore"], true);
 }
 
 /// Opening the lid brings the displays back, so it is a Displays back on trigger, away since the close.

@@ -70,7 +70,7 @@ are supported where they expose the required Linux controls. See
   `/var/log/battery-plus-sleep.log`.
 - **On resume:** updates Omarchy, plugins, lean-ctx, Rulesync, Skills Manager
   and T3 Code after wake, displays on or unlock. It restores T3 Code's windows
-  when hypr-persist supports `--class`.
+  when [Encore](https://github.com/cgranier/encore) 0.9.2 or newer is installed.
 - **Bar widget:** battery icon and optional percentage, configurable for
   battery and plugged-in states.
 
@@ -228,12 +228,11 @@ updated. If that check fails, it falls back to `update` and sends
 
 ### 🪟 Session Restore
 
-Before T3 Code quits, Power Hub runs `hypr-persist save power-hub-t3`. After
+Before T3 Code quits, Power Hub runs `encore save power-hub-t3`. After
 it relaunches, Power Hub runs
-`hypr-persist restore power-hub-t3 --class '^com\.t3tools\.T3Code$'`.
+`encore restore power-hub-t3 --class '^com\.t3tools\.T3Code$'`.
 
-This needs a [hypr-session-restore](https://github.com/JonathanPitre/hypr-session-restore)
-build whose `restore` command supports `--class`. Without it, the setting is
+This needs [Encore](https://github.com/cgranier/encore) 0.9.2 or newer. Without it, the setting is
 hidden.
 
 ## ⚡ Performance

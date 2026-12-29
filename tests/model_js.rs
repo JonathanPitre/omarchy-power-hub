@@ -219,7 +219,7 @@ fn saver_menu_offers_only_times_before_displays_off() {
 const RESUME: &str = r#"function resumeFixture(over, installed) {
     var r = { settings: { triggers: ["wake"], awayMinutes: 30, everyHours: 4, omarchy: true, plugins: true, leanCtx: true,
         rulesync: true, skillsManager: true, t3code: "restart", restartShell: true, sessionRestore: true, script: "" },
-      installed: { leanCtx: true, rulesync: true, skillsManager: true, t3code: true, hyprPersist: true },
+      installed: { leanCtx: true, rulesync: true, skillsManager: true, t3code: true, encore: true },
       lastRun: null, lastError: null, needsSudo: true };
     Object.keys(over || {}).forEach(function(k) { r.settings[k] = over[k]; });
     Object.keys(installed || {}).forEach(function(k) { r.installed[k] = installed[k]; });
@@ -246,7 +246,7 @@ fn resume_rows_follow_conditions() {
     let body = format!(r#"{RESUME}
     function on(rows) {{ return rows.filter(function(x) {{ return x.enabled; }}).map(function(x) {{ return x.key; }}); }}
     var def = resumeFixture();
-    var bare = resumeFixture({{}}, {{ leanCtx: false, rulesync: false, skillsManager: false, t3code: false, hyprPersist: false }});
+    var bare = resumeFixture({{}}, {{ leanCtx: false, rulesync: false, skillsManager: false, t3code: false, encore: false }});
     var noTrig = resumeRows(resumeFixture({{ triggers: [] }}));
     var script = resumeRows(resumeFixture({{ script: "/x.sh" }}));
     console.log(JSON.stringify({{

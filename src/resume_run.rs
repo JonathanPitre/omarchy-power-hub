@@ -239,7 +239,7 @@ pub fn exec() -> i32 {
     });
     drop(held);
     if cfg["t3code"] == "restart" && !reboot && results.iter().any(|(n, r)| *n == "T3 Code" && matches!(r, StepResult::Updated(_))) {
-        let restore = cfg["sessionRestore"] == true && status["installed"]["hyprPersist"] == true;
+        let restore = cfg["sessionRestore"] == true && status["installed"]["encore"] == true;
         let bin = paths::bin_dir().join("power-hub").to_string_lossy().into_owned();
         resume::detach(&["uwsm-app", "--", &bin, "resume-run", "--t3-restart"].into_iter().chain(restore.then_some("--restore")).collect::<Vec<_>>());
     }

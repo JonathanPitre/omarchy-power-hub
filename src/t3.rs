@@ -138,7 +138,7 @@ pub fn wait_idle_then_restart(restore: bool) -> Result<(), String> {
         notify(MANUAL);
         return Err(e);
     }
-    let restore = restore && exec::run(&["hypr-persist", "save", "power-hub-t3"], Duration::from_secs(60)).0 == 0;
+    let restore = restore && exec::run(&["encore", "save", "power-hub-t3"], Duration::from_secs(60)).0 == 0;
     exec::run(&["pkill", "-x", "t3code"], Duration::from_secs(10));
     // The old instance holds the single-instance lock until it has quit.
     for _ in 0..50 {
@@ -151,7 +151,7 @@ pub fn wait_idle_then_restart(restore: bool) -> Result<(), String> {
     if restore {
         // Gives the new window time to appear before it is placed.
         std::thread::sleep(poll());
-        exec::run(&["hypr-persist", "restore", "power-hub-t3", "--class", r"^com\.t3tools\.T3Code$"], Duration::from_secs(120));
+        exec::run(&["encore", "restore", "power-hub-t3", "--class", r"^com\.t3tools\.T3Code$"], Duration::from_secs(120));
     }
     Ok(())
 }
