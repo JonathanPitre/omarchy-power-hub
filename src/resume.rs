@@ -125,11 +125,11 @@ fn rulesync() -> bool {
         })
 }
 
-/// Whether `hypr-persist restore` has the `--class` filter that Session Restore needs.
-fn hypr_persist() -> bool {
-    exec::on_path("hypr-persist")
-        && cached_probe("hyprPersist", || {
-            let (_, out) = exec::run(&["/bin/sh", "-c", "exec hypr-persist restore --help 2>&1"], Duration::from_secs(3));
+/// Whether `encore restore` has the `--class` filter that Session Restore needs.
+fn encore() -> bool {
+    exec::on_path("encore")
+        && cached_probe("encore", || {
+            let (_, out) = exec::run(&["/bin/sh", "-c", "exec encore restore --help 2>&1"], Duration::from_secs(3));
             out.contains("--class")
         })
 }
@@ -145,7 +145,7 @@ pub fn status() -> Value {
             "rulesync": rulesync(),
             "skillsManager": skills,
             "t3code": paths::home().join(".local/share/t3code/T3-Code.AppImage").is_file(),
-            "hyprPersist": hypr_persist(),
+            "encore": encore(),
         },
         "lastRun": state.get("lastRun").cloned().unwrap_or_default(),
         "lastError": state.get("lastError").cloned().unwrap_or_default(),

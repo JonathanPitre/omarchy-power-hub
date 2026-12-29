@@ -7,6 +7,10 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ## [Unreleased]
 
+### Changed
+
+- Session Restore now uses [Encore](https://github.com/cgranier/encore) 0.9.2 or newer instead of hypr-persist. Install Encore to keep it working.
+
 ### Fixed
 
 - Session Restore finds T3 Code's windows again. T3 Code's window class is now `com.t3tools.T3Code`, which the old filter never matched.
